@@ -124,7 +124,7 @@ def test_client_does_not_treat_empty_http_200_as_end_of_pagination() -> None:
         sleeper=lambda _seconds: None,
     )
 
-    with pytest.raises(WildberriesAPIError, match="пустой список"):
+    with pytest.raises(WildberriesAPIError, match="пустым списком"):
         client.fetch_reports("2026-03-16", "2026-03-22", "weekly")
 
 
