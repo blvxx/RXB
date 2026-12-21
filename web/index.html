@@ -99,6 +99,39 @@
           </article>
         </div>
 
+
+
+        <section class="reconciliation-panel hidden" id="reconciliation-panel" aria-live="polite">
+          <div class="reconciliation-heading">
+            <div>
+              <p class="section-kicker">Проверка полноты и итогов</p>
+              <h3>Сверка отчётов WB</h3>
+            </div>
+            <span class="reconciliation-status" id="reconciliation-status">—</span>
+          </div>
+          <p class="reconciliation-note" id="reconciliation-note"></p>
+          <div class="reconciliation-meta" id="reconciliation-meta"></div>
+          <ul class="reconciliation-issues hidden" id="reconciliation-issues"></ul>
+          <div class="reconciliation-table-scroll hidden" id="reconciliation-table-wrap">
+            <table class="reconciliation-table">
+              <thead>
+                <tr>
+                  <th>Отчёт</th>
+                  <th>Показатель</th>
+                  <th>По детализации</th>
+                  <th>В сводке</th>
+                  <th>Разница</th>
+                  <th>Итог</th>
+                </tr>
+              </thead>
+              <tbody id="reconciliation-body"></tbody>
+            </table>
+          </div>
+          <p class="reconciliation-footnote">
+            Для полной сверки используйте одинаковый период и валюту. Статусы HTTP в пакете указываются вручную и не подтверждаются запросом из RXB.
+          </p>
+        </section>
+
         <div class="table-card">
           <div class="table-header">
             <div>
