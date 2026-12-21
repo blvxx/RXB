@@ -80,6 +80,10 @@
           </div>
           <span class="demo-label hidden" id="demo-label">ДЕМО-ДАННЫЕ</span>
         </div>
+        <div class="print-only" id="print-header">
+          <p>RXB · ОТЧЁТ ПРОВЕРКИ</p>
+          <p id="print-generated-at">Отчёт сформирован локально</p>
+        </div>
 
         <div class="metrics-grid">
           <article class="metric-card">
@@ -142,6 +146,9 @@
               <span class="rule-version" id="rule-version">Правила 0.1.0</span>
               <button class="button button-secondary hidden" id="export-button" type="button" disabled>
                 Скачать XLSX
+              </button>
+              <button class="button button-secondary hidden" id="print-button" type="button" disabled>
+                Печать / PDF
               </button>
             </div>
           </div>

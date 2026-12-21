@@ -3,6 +3,7 @@ const dropZone = document.querySelector("#drop-zone");
 const demoButton = document.querySelector("#demo-button");
 const demoWbButton = document.querySelector("#demo-wb-button");
 const exportButton = document.querySelector("#export-button");
+const printButton = document.querySelector("#print-button");
 const statusMessage = document.querySelector("#status-message");
 const results = document.querySelector("#results");
 const resultsBody = document.querySelector("#results-body");
@@ -54,7 +55,9 @@ function setBusy(isBusy, message = "") {
   demoWbButton.disabled = isBusy;
   fileInput.disabled = isBusy;
   exportButton.disabled = isBusy || !analyzedFile;
+  printButton.disabled = isBusy || !analyzedFile;
   exportButton.textContent = isBusy ? "Готовим XLSX…" : "Скачать XLSX";
+  printButton.textContent = "Печать / PDF";
   demoButton.textContent = isBusy ? "Проверяем…" : "Общий пример ↗";
   demoWbButton.textContent = isBusy ? "Проверяем…" : "Пример WB API ↗";
   statusMessage.textContent = message;
@@ -214,6 +217,8 @@ function formatCandidateTotal(report) {
 function renderReport(report, sourceFile = null) {
   analyzedFile = sourceFile;
   exportButton.classList.toggle("hidden", !analyzedFile);
+  printButton.classList.toggle("hidden", !analyzedFile);
+  printButton.disabled = !analyzedFile;
   exportButton.disabled = !analyzedFile;
   const items = Array.isArray(report.items) ? report.items : [];
   document.querySelector("#rows-total").textContent = formatNumber(report.rows_total);
@@ -335,7 +340,21 @@ async function exportCurrentReport() {
   }
 }
 
+
+function printCurrentReport() {
+  if (!analyzedFile) return;
+
+  const generatedAt = new Intl.DateTimeFormat("ru-RU", {
+    dateStyle: "long",
+    timeStyle: "short",
+  }).format(new Date());
+  document.querySelector("#print-generated-at").textContent =
+    "Сформировано локально: " + generatedAt;
+  window.print();
+}
+
 exportButton.addEventListener("click", exportCurrentReport);
+printButton.addEventListener("click", printCurrentReport);
 
 demoButton.addEventListener("click", () => {
   showDemo("/api/demo", "Показан общий синтетический пример.");
