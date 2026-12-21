@@ -1,0 +1,31 @@
+[
+  {
+    "reportId": 700001,
+    "dateFrom": "2026-03-16",
+    "dateTo": "2026-03-22",
+    "createDate": "2026-03-23",
+    "currency": "RUB",
+    "reportType": 1,
+    "rrdId": 990001,
+    "nmId": 990002,
+    "subjectName": "Обезличенный товар",
+    "vendorCode": "PUBLIC-DOCS-DEMO",
+    "docTypeName": "Продажа",
+    "sellerOperName": "Продажа",
+    "orderDt": "2026-03-14T00:00:00Z",
+    "saleDt": "2026-03-21T00:00:00Z",
+    "rrDate": "2026-03-21",
+    "retailAmount": "367",
+    "forPay": "376.99",
+    "deliveryService": "0",
+    "acquiringFee": "14.89",
+    "bonusTypeName": "Штраф МП. Невыполненный заказ (обезличенный пример)",
+    "penalty": "231.35",
+    "additionalPayment": "0",
+    "rebillLogisticCost": "1.349",
+    "paidStorage": "12647.29",
+    "deduction": "6354",
+    "paidAcceptance": "865",
+    "isB2b": false
+  }
+]
