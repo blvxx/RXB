@@ -223,7 +223,7 @@ def test_reconciliation_requires_date_range_to_cover_whole_reports() -> None:
     result = analyze_wildberries_payload(package)
 
     assert result["integrity"]["status"] == "incomplete"
-    assert any("не покрывает полностью" in issue for issue in result["integrity"]["issues"])
+    assert any("не покрывает отчёт 700001" in issue for issue in result["integrity"]["issues"])
 
 
 def test_reconciliation_detects_missing_report_details() -> None:
