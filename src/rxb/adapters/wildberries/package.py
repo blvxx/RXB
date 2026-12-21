@@ -119,11 +119,7 @@ def _safe_value(field: str, value: Any) -> Any:
 
 
 def _project(record: dict[str, Any], allowed_fields: tuple[str, ...]) -> dict[str, Any]:
-    return {
-        field: _safe_value(field, record[field])
-        for field in allowed_fields
-        if field in record
-    }
+    return {field: _safe_value(field, record[field]) for field in allowed_fields if field in record}
 
 
 def _page_records(
