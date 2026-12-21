@@ -64,6 +64,8 @@ pip-audit --skip-editable
 
 Инструкция получения выгрузки и ограничения WB-адаптера: docs/WILDBERRIES_ADAPTER.md.
 
+Пошаговая первая проверка выгрузки и сверки в кабинете: [docs/REAL_DATA_VALIDATION.md](docs/REAL_DATA_VALIDATION.md).
+
 ### Получить реальную выгрузку WB (Windows)
 
 После установки RXB из корня проекта запустите:
