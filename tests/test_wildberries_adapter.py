@@ -9,6 +9,9 @@ from rxb.adapters.wildberries.finance import (
 )
 
 FIXTURE = Path(__file__).parent / "fixtures" / "wildberries_finance_sample.json"
+OFFICIAL_DOCS_FIXTURE = (
+    Path(__file__).parent / "fixtures" / "wildberries_official_docs_sample.json"
+)
 
 
 def test_wildberries_fixture_flags_penalty_and_deduction_only() -> None:
@@ -23,6 +26,22 @@ def test_wildberries_fixture_flags_penalty_and_deduction_only() -> None:
     assert result["candidate_amount_total"] == pytest.approx(6585.35)
     assert "wb_penalty_present" in result["items"][0]["flags"]
     assert "wb_deduction_present" in result["items"][1]["flags"]
+
+
+def test_public_official_docs_sample_is_parsed_without_counting_other_expenses() -> None:
+    payload = json.loads(OFFICIAL_DOCS_FIXTURE.read_text(encoding="utf-8"))
+
+    result = analyze_wildberries_payload(payload)
+
+    assert result["rows_total"] == 1
+    assert result["candidate_rows"] == 1
+    assert result["candidate_amount_total"] == pytest.approx(6585.35)
+    assert result["items"][0]["reference"] == "rrdId 990001"
+    assert result["items"][0]["currency"] == "RUB"
+
+    serialized = json.dumps(result, ensure_ascii=False)
+    for ignored_amount in ("12647.29", "865", "1.349", "14.89"):
+        assert ignored_amount not in serialized
 
 
 def test_normal_sale_and_logistics_are_not_flagged_without_reference_tariff() -> None:
