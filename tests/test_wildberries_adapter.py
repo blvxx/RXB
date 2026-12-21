@@ -197,6 +197,11 @@ def test_reconciliation_marks_conflicting_duplicate_pair_incomplete() -> None:
 
     assert result["integrity"]["status"] == "incomplete"
     assert result["integrity"]["conflicting_duplicate_keys"] == 1
+    assert result["integrity"]["diagnostics"]["conflicting_duplicate_keys_count"] == 1
+    assert result["integrity"]["diagnostics"]["conflicting_duplicate_keys_sample"] == [
+        {"report_id": "700001", "rrd_id": "990101"}
+    ]
+    assert any("reportId=700001, rrdId=990101" in issue for issue in result["integrity"]["issues"])
     assert result["reconciliation"]["status"] == "not_ready"
 
 
@@ -229,7 +234,56 @@ def test_reconciliation_detects_missing_report_details() -> None:
 
     assert result["integrity"]["status"] == "incomplete"
     assert result["integrity"]["missing_report_ids"] == ["700001"]
+    assert result["integrity"]["diagnostics"]["missing_detail_groups_count"] == 1
+    assert result["integrity"]["diagnostics"]["missing_detail_groups_sample"] == [
+        {"report_id": "700001", "currency": "RUB"}
+    ]
+    assert any("reportId=700001, валюта=RUB" in issue for issue in result["integrity"]["issues"])
     assert result["reconciliation"]["reports"][0]["status"] == "partial"
+
+
+
+
+def test_reconciliation_identifies_unexpected_report_and_currency_group() -> None:
+    package = _load_reconciliation_package()
+    package["details"].append(
+        {
+            "reportId": "900002",
+            "rrdId": "990202",
+            "currency": "KZT",
+            "docTypeName": "Продажа",
+            "forPay": "0.00",
+        }
+    )
+
+    result = analyze_wildberries_payload(package)
+
+    diagnostics = result["integrity"]["diagnostics"]
+    assert result["integrity"]["status"] == "incomplete"
+    assert diagnostics["unexpected_detail_groups_count"] == 1
+    assert diagnostics["unexpected_detail_groups_sample"] == [
+        {"report_id": "900002", "currency": "KZT"}
+    ]
+    assert any(
+        "reportId=900002, валюта=KZT" in issue
+        for issue in result["integrity"]["issues"]
+    )
+
+
+def test_reconciliation_reports_uncovered_report_id_and_date_range() -> None:
+    package = _load_reconciliation_package()
+    package["export"]["date_to"] = "2026-03-20"
+
+    result = analyze_wildberries_payload(package)
+
+    diagnostics = result["integrity"]["diagnostics"]
+    assert result["integrity"]["status"] == "incomplete"
+    assert diagnostics["uncovered_reports_count"] == 1
+    assert diagnostics["uncovered_report_ids_sample"] == ["700001"]
+    assert any(
+        "отчёт 700001 (2026-03-16 — 2026-03-22)" in issue
+        for issue in result["integrity"]["issues"]
+    )
 
 
 def test_reconciliation_detects_a_control_total_mismatch() -> None:
