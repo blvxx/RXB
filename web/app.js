@@ -1,6 +1,7 @@
 const fileInput = document.querySelector("#file-input");
 const dropZone = document.querySelector("#drop-zone");
 const demoButton = document.querySelector("#demo-button");
+const demoWbButton = document.querySelector("#demo-wb-button");
 const statusMessage = document.querySelector("#status-message");
 const results = document.querySelector("#results");
 const resultsBody = document.querySelector("#results-body");
@@ -20,6 +21,11 @@ const flagLabels = {
   possible_duplicate: "возможный дубль",
   missing_description: "нет описания",
   unreadable_amount: "сумма не распознана",
+  wb_penalty_present: "поле penalty",
+  wb_deduction_present: "поле deduction",
+  wb_operation_marker: "маркер WB для сверки",
+  wb_duplicate_rrd_id: "повтор rrdId",
+  wb_unreadable_money: "денежное поле не распознано",
 };
 
 function escapeHtml(value) {
@@ -43,8 +49,10 @@ function formatNumber(value) {
 
 function setBusy(isBusy, message = "") {
   demoButton.disabled = isBusy;
+  demoWbButton.disabled = isBusy;
   fileInput.disabled = isBusy;
-  demoButton.textContent = isBusy ? "Проверяем…" : "Показать пример ↗";
+  demoButton.textContent = isBusy ? "Проверяем…" : "Общий пример ↗";
+  demoWbButton.textContent = isBusy ? "Проверяем…" : "Пример WB API ↗";
   statusMessage.textContent = message;
 }
 
@@ -62,8 +70,10 @@ function renderReport(report) {
   document.querySelector("#rows-total").textContent = formatNumber(report.rows_total);
   document.querySelector("#candidate-rows").textContent = formatNumber(report.candidate_rows);
   document.querySelector("#candidate-total").textContent = formatNumber(report.candidate_amount_total);
+
+  const platformLabel = report.platform === "wildberries" ? "Wildberries · " : "";
   document.querySelector("#source-name").textContent =
-    report.source?.filename || "Отчёт без названия";
+    platformLabel + (report.source?.filename || "Отчёт без названия");
   document.querySelector("#rule-version").textContent =
     "Правила " + (report.rules_version || "—");
   document.querySelector("#result-notice").textContent =
@@ -81,6 +91,7 @@ function renderReport(report) {
       .map(escapeHtml)
       .join(" · ");
     const dateAndReference = [item.date, item.reference].filter(Boolean).join(" · ");
+    const amount = formatNumber(item.amount) + (item.currency ? " " + escapeHtml(item.currency) : "");
 
     return (
       "<tr>" +
@@ -88,7 +99,7 @@ function renderReport(report) {
       "<td><div class=\"operation-title\">" + escapeHtml(item.description || "Без описания") +
       "</div><div class=\"operation-ref\">" + escapeHtml(dateAndReference || "Нет даты / ссылки") +
       "</div></td>" +
-      '<td class="amount-cell">' + formatNumber(item.amount) + "</td>" +
+      '<td class="amount-cell">' + amount + "</td>" +
       '<td><span class="priority priority-' + severity + '">' + priority + "</span></td>" +
       '<td><div class="reason-list">' + reasons +
       '<span class="flag-label">' + flags + "</span></div></td>" +
@@ -102,12 +113,12 @@ function renderReport(report) {
   results.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-async function showDemo() {
+async function showDemo(url, successMessage) {
   setBusy(true, "Загружаем синтетический пример…");
   try {
-    const report = await requestReport("/api/demo");
+    const report = await requestReport(url);
     renderReport(report);
-    setBusy(false, "Показан синтетический пример. Данные не относятся к реальному продавцу.");
+    setBusy(false, successMessage);
   } catch (error) {
     setBusy(false, error.message);
   }
@@ -116,8 +127,8 @@ async function showDemo() {
 async function analyzeFile(file) {
   if (!file) return;
   const extension = file.name.split(".").pop().toLowerCase();
-  if (!["csv", "xlsx"].includes(extension)) {
-    setBusy(false, "Поддерживаются только CSV и XLSX.");
+  if (!["csv", "xlsx", "json"].includes(extension)) {
+    setBusy(false, "Поддерживаются CSV, XLSX и JSON-ответ финансового API WB.");
     return;
   }
   if (file.size > MAX_FILE_BYTES) {
@@ -142,7 +153,15 @@ async function analyzeFile(file) {
   }
 }
 
-demoButton.addEventListener("click", showDemo);
+demoButton.addEventListener("click", () => {
+  showDemo("/api/demo", "Показан общий синтетический пример.");
+});
+demoWbButton.addEventListener("click", () => {
+  showDemo(
+    "/api/demo/wildberries",
+    "Показан синтетический пример структуры Wildberries API."
+  );
+});
 fileInput.addEventListener("change", (event) => {
   analyzeFile(event.target.files?.[0]);
 });

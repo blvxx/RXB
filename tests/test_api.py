@@ -1,4 +1,6 @@
+import json
 from io import BytesIO
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 from openpyxl import Workbook
@@ -6,6 +8,7 @@ from openpyxl import Workbook
 from rxb.main import app
 
 client = TestClient(app)
+WB_FIXTURE = Path(__file__).parent / "fixtures" / "wildberries_finance_sample.json"
 
 
 def test_health_endpoint_and_security_headers() -> None:
@@ -25,6 +28,16 @@ def test_demo_endpoint_returns_synthetic_rows() -> None:
     assert body["demo"] is True
     assert body["candidate_rows"] > 0
     assert "синтетический" in body["notice"].lower()
+
+
+def test_wildberries_demo_endpoint_returns_api_shaped_data() -> None:
+    response = client.get("/api/demo/wildberries")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["demo"] is True
+    assert body["platform"] == "wildberries"
+    assert body["candidate_rows"] == 2
 
 
 def test_upload_csv_returns_candidates() -> None:
@@ -67,6 +80,45 @@ def test_upload_xlsx_returns_candidates() -> None:
 
     assert response.status_code == 200
     assert response.json()["candidate_rows"] == 1
+
+
+def test_upload_wildberries_json_returns_candidates() -> None:
+    content = WB_FIXTURE.read_bytes()
+    response = client.post(
+        "/api/analyze",
+        params={"filename": "wildberries-finance.json"},
+        content=content,
+        headers={"content-type": "application/json"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["demo"] is False
+    assert body["platform"] == "wildberries"
+    assert body["candidate_rows"] == 2
+    assert body["candidate_amount_total"] == 6585.35
+
+
+def test_upload_rejects_malformed_json() -> None:
+    response = client.post(
+        "/api/analyze",
+        params={"filename": "broken.json"},
+        content=b"{not-json}",
+        headers={"content-type": "application/json"},
+    )
+
+    assert response.status_code == 400
+
+
+def test_upload_rejects_wrong_json_schema() -> None:
+    response = client.post(
+        "/api/analyze",
+        params={"filename": "wrong.json"},
+        content=json.dumps({"data": []}).encode(),
+        headers={"content-type": "application/json"},
+    )
+
+    assert response.status_code == 422
 
 
 def test_upload_rejects_xls() -> None:

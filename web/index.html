@@ -39,7 +39,7 @@
             <p class="section-kicker">01 / Начните с отчёта</p>
             <h2>Проверить файл</h2>
           </div>
-          <span class="file-types">CSV · XLSX · до 10 МБ</span>
+          <span class="file-types">CSV · XLSX · JSON WB API · до 10 МБ</span>
         </div>
 
         <div class="upload-panel" id="drop-zone">
@@ -53,16 +53,19 @@
             <p>или выберите файл на устройстве</p>
           </div>
           <label class="button button-primary file-button" for="file-input">Выбрать файл</label>
-          <input id="file-input" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+          <input id="file-input" type="file" accept=".csv,.xlsx,.json,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
           <p class="privacy-line"><span class="lock-icon">⌑</span> Файл обрабатывается в памяти локального приложения и не сохраняется в файлы или базу данных</p>
         </div>
 
         <div class="demo-row">
           <div>
             <strong>Пока нет подходящего отчёта?</strong>
-            <span>Посмотрите интерфейс на синтетических данных.</span>
+            <span>Покажите один из двух синтетических примеров.</span>
           </div>
-          <button class="button button-secondary" id="demo-button" type="button">Показать пример <span aria-hidden="true">↗</span></button>
+          <div class="demo-actions">
+            <button class="button button-secondary" id="demo-button" type="button">Общий пример ↗</button>
+            <button class="button button-secondary" id="demo-wb-button" type="button">Пример WB API ↗</button>
+          </div>
         </div>
 
         <p class="status-message" id="status-message" role="status" aria-live="polite"></p>
@@ -92,7 +95,7 @@
           <article class="metric-card">
             <span class="metric-label">Сумма строк для проверки</span>
             <strong class="metric-value" id="candidate-total">—</strong>
-            <span class="metric-foot">Модуль сумм, не сумма возврата</span>
+            <span class="metric-foot">Не ущерб и не прогноз возврата</span>
           </article>
         </div>
 

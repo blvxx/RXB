@@ -1,7 +1,9 @@
-"""Синтетический набор данных для показа интерфейса без клиентских файлов."""
+"""Синтетические наборы данных для демонстрации RXB."""
 
 from decimal import Decimal
 
+from rxb.adapters.wildberries.demo_data import WB_DEMO_RECORDS
+from rxb.adapters.wildberries.finance import analyze_wildberries_payload
 from rxb.analyzer import analyze_report
 from rxb.parsing import ParsedReport
 
@@ -41,6 +43,20 @@ def build_demo_report() -> dict:
     result["demo"] = True
     result["notice"] = (
         "Это синтетический пример в рублях, а не реальная выгрузка Wildberries или Ozon. "
+        + result["notice"]
+    )
+    return result
+
+
+def build_wildberries_demo_report() -> dict:
+    result = analyze_wildberries_payload(WB_DEMO_RECORDS)
+    result["source"] = {
+        "filename": "wildberries-finance-demo.json",
+        "sheet": None,
+    }
+    result["demo"] = True
+    result["notice"] = (
+        "Это искусственный пример структуры WB API, не данные реального продавца. "
         + result["notice"]
     )
     return result

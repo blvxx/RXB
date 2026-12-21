@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -10,14 +11,18 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from rxb import __version__
+from rxb.adapters.wildberries.finance import (
+    WildberriesSchemaError,
+    analyze_wildberries_payload,
+)
 from rxb.analyzer import ReportSchemaError, analyze_report
 from rxb.config import MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, REVIEW_THRESHOLD
-from rxb.demo import build_demo_report
+from rxb.demo import build_demo_report, build_wildberries_demo_report
 from rxb.parsing import ReportInputError, parse_report
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 WEB_DIR = PROJECT_ROOT / "web"
-ALLOWED_EXTENSIONS = {".csv", ".xlsx"}
+ALLOWED_EXTENSIONS = {".csv", ".xlsx", ".json"}
 
 app = FastAPI(
     title="RXB — разбор удержаний",
@@ -60,6 +65,11 @@ async def demo() -> dict:
     return build_demo_report()
 
 
+@app.get("/api/demo/wildberries")
+async def wildberries_demo() -> dict:
+    return build_wildberries_demo_report()
+
+
 @app.post("/api/analyze")
 async def analyze(
     request: Request,
@@ -74,7 +84,7 @@ async def analyze(
     if extension not in ALLOWED_EXTENSIONS:
         raise HTTPException(
             status_code=415,
-            detail="Поддерживаются только файлы CSV и XLSX.",
+            detail="Поддерживаются только файлы CSV, XLSX и JSON (ответ финансового API WB).",
         )
 
     content = bytearray()
@@ -92,6 +102,27 @@ async def analyze(
                 status_code=413,
                 detail=f"Файл превышает лимит {MAX_UPLOAD_MB} МБ.",
             )
+
+    if extension == ".json":
+        try:
+            payload = json.loads(bytes(content).decode("utf-8-sig"))
+            result = analyze_wildberries_payload(payload)
+        except UnicodeDecodeError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail="JSON должен быть сохранён в кодировке UTF-8.",
+            ) from exc
+        except json.JSONDecodeError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Некорректный JSON: {exc.msg}.",
+            ) from exc
+        except WildberriesSchemaError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+        result["source"] = {"filename": safe_name, "sheet": None}
+        result["demo"] = False
+        return result
 
     try:
         parsed = parse_report(bytes(content), safe_name)
