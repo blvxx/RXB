@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="RXB — прототип проверки финансовых отчётов маркетплейсов.">
+  <title>RXB — разбор удержаний</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="RXB — главная">
+        <span class="brand-mark">R</span>
+        <span>RXB<span class="brand-dot">.</span></span>
+      </a>
+      <div class="topbar-note"><span class="status-dot"></span> Локальный прототип</div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="eyebrow"><span class="eyebrow-line"></span> Финансовый контроль селлера</div>
+        <h1>Удержания, которые<br><span>стоит перепроверить.</span></h1>
+        <p class="hero-copy">
+          Загрузите финансовый отчёт — RXB выделит строки с признаками для проверки
+          и объяснит, почему они попали в список.
+        </p>
+        <div class="hero-note">
+          <span class="note-icon">i</span>
+          <span>Срабатывание правила — повод проверить документы, а не доказательство ошибки площадки.</span>
+        </div>
+      </section>
+
+      <section class="workspace" aria-label="Загрузка отчёта">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">01 / Начните с отчёта</p>
+            <h2>Проверить файл</h2>
+          </div>
+          <span class="file-types">CSV · XLSX · до 10 МБ</span>
+        </div>
+
+        <div class="upload-panel" id="drop-zone">
+          <div class="upload-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="upload-text">
+            <h3>Перетащите отчёт сюда</h3>
+            <p>или выберите файл на устройстве</p>
+          </div>
+          <label class="button button-primary file-button" for="file-input">Выбрать файл</label>
+          <input id="file-input" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+          <p class="privacy-line"><span class="lock-icon">⌑</span> Файл обрабатывается локальным сервером и не сохраняется на диск</p>
+        </div>
+
+        <div class="demo-row">
+          <div>
+            <strong>Пока нет подходящего отчёта?</strong>
+            <span>Посмотрите интерфейс на синтетических данных.</span>
+          </div>
+          <button class="button button-secondary" id="demo-button" type="button">Показать пример <span aria-hidden="true">↗</span></button>
+        </div>
+
+        <p class="status-message" id="status-message" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="results hidden" id="results" aria-label="Результаты проверки">
+        <div class="section-heading results-heading">
+          <div>
+            <p class="section-kicker">02 / Результат анализа</p>
+            <h2>Что стоит проверить</h2>
+            <p class="source-name" id="source-name"></p>
+          </div>
+          <span class="demo-label hidden" id="demo-label">ДЕМО-ДАННЫЕ</span>
+        </div>
+
+        <div class="metrics-grid">
+          <article class="metric-card">
+            <span class="metric-label">Строк в отчёте</span>
+            <strong class="metric-value" id="rows-total">—</strong>
+            <span class="metric-foot">Распознано для анализа</span>
+          </article>
+          <article class="metric-card metric-card-accent">
+            <span class="metric-label">Кандидатов на проверку</span>
+            <strong class="metric-value" id="candidate-rows">—</strong>
+            <span class="metric-foot">Совпали с правилами RXB</span>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">Сумма строк для проверки</span>
+            <strong class="metric-value" id="candidate-total">—</strong>
+            <span class="metric-foot">Модуль сумм, не сумма возврата</span>
+          </article>
+        </div>
+
+        <div class="table-card">
+          <div class="table-header">
+            <div>
+              <h3>Строки, требующие внимания</h3>
+              <p>Откройте причину и проверьте операцию по первичным документам.</p>
+            </div>
+            <span class="rule-version" id="rule-version">Правила 0.1.0</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Строка</th>
+                  <th>Операция</th>
+                  <th>Сумма</th>
+                  <th>Приоритет</th>
+                  <th>Почему отмечена</th>
+                </tr>
+              </thead>
+              <tbody id="results-body"></tbody>
+            </table>
+          </div>
+          <div class="empty-results hidden" id="empty-results">
+            <span class="empty-mark">✓</span>
+            <strong>Совпадений с текущими правилами нет</strong>
+            <p>Это не подтверждает отсутствие ошибок: набор правил ограничен и пока не адаптирован к каждому формату площадки.</p>
+          </div>
+        </div>
+
+        <div class="disclaimer">
+          <strong>Важно: автоматическая проверка — не финансовое или юридическое заключение.</strong>
+          <p id="result-notice">Каждую строку необходимо проверить по условиям площадки, детализации операции и подтверждающим документам.</p>
+        </div>
+      </section>
+
+      <section class="how-it-works">
+        <p class="section-kicker">03 / Прозрачная логика</p>
+        <h2>Не чёрный ящик</h2>
+        <div class="steps-grid">
+          <article class="step-card">
+            <span class="step-number">01</span>
+            <h3>Читаем отчёт</h3>
+            <p>Находим заголовки, сумму, описание и идентификаторы операций.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-number">02</span>
+            <h3>Применяем правила</h3>
+            <p>Каждое срабатывание связано с конкретным условием, которое можно проверить.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-number">03</span>
+            <h3>Вы проверяете</h3>
+            <p>Сверяете начисление с детализацией, тарифом и документами площадки.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span class="brand footer-brand"><span class="brand-mark">R</span><span>RXB<span class="brand-dot">.</span></span></span>
+      <span>Прототип для проверки гипотезы · v0.1.0</span>
+      <a href="https://github.com/blvxx/RXB" target="_blank" rel="noreferrer">Исходный код ↗</a>
+    </footer>
+  </div>
+</body>
+</html>

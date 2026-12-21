@@ -1,0 +1,89 @@
+from io import BytesIO
+
+from fastapi.testclient import TestClient
+from openpyxl import Workbook
+
+from rxb.main import app
+
+client = TestClient(app)
+
+
+def test_health_endpoint_and_security_headers() -> None:
+    response = client.get("/api/health")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+
+
+def test_demo_endpoint_returns_synthetic_rows() -> None:
+    response = client.get("/api/demo")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["demo"] is True
+    assert body["candidate_rows"] > 0
+    assert "синтетический" in body["notice"].lower()
+
+
+def test_upload_csv_returns_candidates() -> None:
+    content = (
+        "Дата;Тип операции;Описание;Сумма;Номер заказа\n"
+        "2026-12-01;Штраф;Штраф за упаковку;-5200;ORD-1\n"
+    ).encode()
+
+    response = client.post(
+        "/api/analyze",
+        files={"file": ("sample.csv", content, "text/csv")},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["demo"] is False
+    assert body["candidate_rows"] == 1
+    assert body["source"]["filename"] == "sample.csv"
+
+
+def test_upload_xlsx_returns_candidates() -> None:
+    workbook = Workbook()
+    sheet = workbook.active
+    assert sheet is not None
+    sheet.append(["Тип операции", "Сумма"])
+    sheet.append(["Штраф", -6000])
+    buffer = BytesIO()
+    workbook.save(buffer)
+
+    response = client.post(
+        "/api/analyze",
+        files={
+            "file": (
+                "sample.xlsx",
+                buffer.getvalue(),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            )
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["candidate_rows"] == 1
+
+
+def test_upload_rejects_xls() -> None:
+    response = client.post(
+        "/api/analyze",
+        files={"file": ("old.xls", b"not an excel file", "application/octet-stream")},
+    )
+
+    assert response.status_code == 415
+
+
+def test_upload_reports_missing_amount_column() -> None:
+    content = "Описание;Дата\nОперация;2026-12-01\n".encode()
+
+    response = client.post(
+        "/api/analyze",
+        files={"file": ("bad.csv", content, "text/csv")},
+    )
+
+    assert response.status_code == 422
