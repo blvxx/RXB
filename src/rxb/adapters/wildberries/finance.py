@@ -517,7 +517,7 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
     if unexpected_groups:
         issues.append("В детализации найдены reportId/currency, которых нет в сводке.")
     if currency_mismatches:
-        issues.append("В детализации есть валюта, отличающаяся от валюты сводки для того же reportId.")
+        issues.append("Для одного reportId не совпадает валюта сводки и детализации.")
     if conflicting_duplicates:
         issues.append(
             "Один и тот же (reportId, rrdId) содержит разные данные; "
