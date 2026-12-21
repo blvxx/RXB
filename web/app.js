@@ -129,11 +129,27 @@ function renderReconciliation(integrity, reconciliation) {
   if (integrity?.reports_in_summary !== undefined) {
     meta.push("Отчётов в сводке: " + formatNumber(integrity.reports_in_summary));
   }
+  if (integrity?.reports_pages_received !== undefined) {
+    meta.push("Страниц списка: " + formatNumber(integrity.reports_pages_received));
+  }
+  if (integrity?.details_pages_received !== undefined) {
+    meta.push("Страниц детализации: " + formatNumber(integrity.details_pages_received));
+  }
   if (integrity?.details_rows_received !== undefined) {
     meta.push("Строк получено: " + formatNumber(integrity.details_rows_received));
   }
   if (integrity?.details_rows_unique !== undefined) {
     meta.push("Уникальных строк: " + formatNumber(integrity.details_rows_unique));
+  }
+  for (const report of reconciliation?.reports || []) {
+    if (report.quantity_two_rows_status === "checked") {
+      meta.push(
+        report.report_id + ": строки quantity=2 — " +
+        formatNumber(report.quantity_two_rows_count)
+      );
+    } else {
+      meta.push(report.report_id + ": quantity=2 не проверено");
+    }
   }
   document.querySelector("#reconciliation-meta").textContent = meta.join(" · ");
 
