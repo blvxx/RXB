@@ -8,8 +8,8 @@ from typing import Any
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
-from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.table import Table, TableStyleInfo
 
 
 SEVERITY_LABELS = {"high": "Высокий", "medium": "Средний", "low": "Низкий"}
@@ -298,7 +298,10 @@ def _reconciliation_sheet(workbook: Workbook, report: dict[str, Any]) -> None:
                 sheet.cell(row=row, column=column).number_format = '#,##0.00;[Red]-#,##0.00'
 
     if not report_entries:
-        _text(sheet.cell(row=2, column=1), "Сверка WB не проводилась или данные сверки отсутствуют.")
+        _text(
+            sheet.cell(row=2, column=1),
+            "Сверка WB не проводилась или данные сверки отсутствуют.",
+        )
         sheet.merge_cells("A2:K2")
     else:
         _add_table(sheet, "RxbReconciliation", len(headers))
