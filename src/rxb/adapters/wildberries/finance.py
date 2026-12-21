@@ -535,9 +535,7 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
 
     def _duplicate_sample(keys: set[tuple[str, str]], limit: int = 5) -> str:
         ordered = sorted(keys)
-        sample = [
-            f"reportId={report_id}, rrdId={rrd_id}" for report_id, rrd_id in ordered[:limit]
-        ]
+        sample = [f"reportId={report_id}, rrdId={rrd_id}" for report_id, rrd_id in ordered[:limit]]
         suffix = f"; ещё пар: {len(ordered) - limit}" if len(ordered) > limit else ""
         return "; ".join(sample) + suffix
 
