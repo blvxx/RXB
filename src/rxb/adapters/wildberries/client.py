@@ -139,7 +139,9 @@ class WildberriesFinanceClient:
             try:
                 decoded = json.loads(raw.decode("utf-8-sig"), parse_float=Decimal)
             except (UnicodeDecodeError, json.JSONDecodeError):
-                raise WildberriesAPIError("WB API вернул ответ, который не удалось прочитать как JSON.") from None
+                raise WildberriesAPIError(
+                    "WB API вернул ответ, который не удалось прочитать как JSON."
+                ) from None
             if not isinstance(decoded, list) or any(not isinstance(row, dict) for row in decoded):
                 raise WildberriesAPIError("WB API вернул ответ не в формате массива объектов.")
             return status, decoded
@@ -197,6 +199,7 @@ class WildberriesFinanceClient:
 
         details: list[dict[str, Any]] = []
         cursor = 0
+        seen_cursors: set[int] = set()
         pages = 0
         while True:
             status, rows = self._post(
@@ -235,11 +238,12 @@ class WildberriesFinanceClient:
                     "Продолжать пагинацию небезопасно."
                 )
             next_cursor = int(last_rrd_id)
-            if next_cursor == cursor:
+            if next_cursor == cursor or next_cursor in seen_cursors:
                 raise WildberriesAPIError(
-                    "WB API повторил rrdId последней страницы. Пагинация остановлена, "
+                    "WB API повторил rrdId курсор страницы. Пагинация остановлена, "
                     "чтобы не зациклить запросы."
                 )
 
+            seen_cursors.add(next_cursor)
             details.extend(rows)
             cursor = next_cursor
