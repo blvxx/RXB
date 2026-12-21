@@ -250,3 +250,40 @@ tbody tr:last-child td { border-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+
+.reconciliation-panel {
+  margin-bottom: 16px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: rgba(8, 17, 30, .32);
+}
+.reconciliation-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.reconciliation-heading h3 { margin: 4px 0 0; font-size: 15px; }
+.reconciliation-status, .reconciliation-check {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 99px;
+  padding: 5px 8px;
+  font-size: 9px;
+  line-height: 1.4;
+  font-weight: 750;
+}
+.reconciliation-status { text-align: right; }
+.status-matched, .status-match { color: var(--accent); background: rgba(115, 224, 193, .09); }
+.status-mismatch { color: var(--danger); background: rgba(255, 154, 154, .09); }
+.status-partial, .status-not_ready, .status-not_checked, .status-not_verified, .status-incomplete {
+  color: var(--warning);
+  background: rgba(244, 199, 120, .09);
+}
+.reconciliation-note { margin: 10px 0 6px; color: var(--muted); font-size: 11px; }
+.reconciliation-meta { color: var(--soft); font-size: 10px; line-height: 1.8; }
+.reconciliation-issues { margin: 10px 0 12px; padding: 10px 10px 10px 27px; border-radius: 8px; background: rgba(244, 199, 120, .045); color: #d7c39d; font-size: 10px; }
+.reconciliation-issues li + li { margin-top: 5px; }
+.reconciliation-table-scroll { margin-top: 12px; overflow-x: auto; }
+.reconciliation-table { min-width: 760px; }
+.reconciliation-table th { white-space: nowrap; }
+.reconciliation-table td { font-variant-numeric: tabular-nums; }
+.reconciliation-currency { display: block; margin-top: 3px; color: var(--soft); font-size: 9px; }
+.reconciliation-footnote { margin: 10px 0 0; color: var(--soft); font-size: 9px; line-height: 1.6; }
