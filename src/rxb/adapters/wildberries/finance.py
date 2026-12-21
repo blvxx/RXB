@@ -62,11 +62,7 @@ def _money(record: dict[str, Any], field: str) -> tuple[Decimal | None, bool]:
 
 
 def _record_date(record: dict[str, Any]) -> str:
-    return (
-        _text(record.get("rrDate"))
-        or _text(record.get("saleDt"))
-        or _text(record.get("orderDt"))
-    )
+    return _text(record.get("rrDate")) or _text(record.get("saleDt")) or _text(record.get("orderDt"))
 
 
 def _priority(flags: set[str], context: str) -> str:
