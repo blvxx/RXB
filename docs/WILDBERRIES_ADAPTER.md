@@ -121,12 +121,13 @@ WB отдельно отмечает, что на периоде могут пр
 
 Для JSON-адаптера нужен ответ метода финансовой детализации. Для него WB указывает токен категории «Финансы». Не вставляйте API-токен в RXB, JSON-файл, GitHub, Issues, Pull Requests или переписку с разработчиком.
 
-Минимальная форма запроса:
+Тело запроса для детализации, из которой можно выполнить контрольные сравнения:
 
 ~~~json
 {
   "dateFrom": "2026-12-01",
   "dateTo": "2026-12-07",
+  "period": "weekly",
   "limit": 100000,
   "rrdId": 0,
   "fields": [
@@ -136,19 +137,24 @@ WB отдельно отмечает, что на периоде могут пр
     "docTypeName",
     "sellerOperName",
     "bonusTypeName",
-    "nmId",
-    "vendorCode",
     "currency",
-    "penalty",
-    "deduction",
+    "forPay",
     "deliveryService",
     "paidStorage",
     "paidAcceptance",
-    "rebillLogisticCost",
-    "acquiringFee"
+    "penalty",
+    "deduction",
+    "additionalPayment",
+    "cashbackAmount",
+    "cashbackDiscount",
+    "cashbackCommissionChange"
   ]
 }
 ~~~
+
+Параллельно получите сводный список тем же диапазоном и с тем же периодом через 
+`POST /api/finance/v1/sales-reports/list`; для детализации и списка продолжайте пагинацию
+до HTTP 204. Для списка отчётов используйте `offset`, для детализации — курсор `rrdId`.
 
 dateFrom и dateTo должны соответствовать периоду требуемой детализации. Даты в документации WB интерпретируются по московскому времени (UTC+3).
 
