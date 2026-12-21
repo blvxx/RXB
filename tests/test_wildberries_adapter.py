@@ -242,7 +242,6 @@ def test_reconciliation_detects_missing_report_details() -> None:
     assert result["reconciliation"]["reports"][0]["status"] == "partial"
 
 
-
 def test_reconciliation_identifies_unexpected_report_and_currency_group() -> None:
     package = _load_reconciliation_package()
     package["details"].append(
