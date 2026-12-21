@@ -68,7 +68,7 @@ pip-audit --skip-editable
 После установки RXB из корня проекта запустите:
 
 ~~~powershell
-python scripts/fetch_wildberries_reconciliation.py --date-from 2026-03-16 --date-to 2026-03-22 --period weekly
+.\scripts\fetch_wildberries_reconciliation.ps1 -DateFrom 2026-03-16 -DateTo 2026-03-22 -Period weekly
 ~~~
 
 Скрипт скрыто запросит Finance-токен, скачает список и детализацию до HTTP 204 и создаст `data/wildberries/rxb-package.json`. Токен не записывается. Затем загрузите этот JSON в локальный RXB.
