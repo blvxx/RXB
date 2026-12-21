@@ -1,0 +1,99 @@
+"""FastAPI-приложение RXB."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from rxb import __version__
+from rxb.analyzer import ReportSchemaError, analyze_report
+from rxb.config import MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, REVIEW_THRESHOLD
+from rxb.demo import build_demo_report
+from rxb.parsing import ReportInputError, parse_report
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+WEB_DIR = PROJECT_ROOT / "web"
+ALLOWED_EXTENSIONS = {".csv", ".xlsx"}
+
+app = FastAPI(
+    title="RXB — разбор удержаний",
+    version=__version__,
+    description="Локальный прототип проверки финансовых отчётов.",
+)
+
+
+@app.middleware("http")
+async def add_security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; base-uri 'self'; object-src 'none'; "
+        "frame-ancestors 'none'; form-action 'self'; img-src 'self' data:; "
+        "style-src 'self'; script-src 'self'"
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.get("/", include_in_schema=False)
+async def home() -> FileResponse:
+    return FileResponse(WEB_DIR / "index.html")
+
+
+app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
+
+
+@app.get("/api/health")
+async def health() -> dict[str, str]:
+    return {"status": "ok", "version": __version__}
+
+
+@app.get("/api/demo")
+async def demo() -> dict:
+    return build_demo_report()
+
+
+@app.post("/api/analyze")
+async def analyze(file: UploadFile = File(...)) -> dict:
+    original_name = file.filename or "report"
+    safe_name = re.sub(
+        r"[\x00-\x1f]",
+        "",
+        original_name.replace("\\", "/").rsplit("/", maxsplit=1)[-1],
+    )
+    extension = Path(safe_name).suffix.lower()
+    if extension not in ALLOWED_EXTENSIONS:
+        await file.close()
+        raise HTTPException(
+            status_code=415,
+            detail="Поддерживаются только файлы CSV и XLSX.",
+        )
+
+    try:
+        content = await file.read(MAX_UPLOAD_BYTES + 1)
+        if len(content) > MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Файл превышает лимит {MAX_UPLOAD_MB} МБ.",
+            )
+        parsed = parse_report(content, safe_name)
+        result = analyze_report(parsed, threshold=REVIEW_THRESHOLD)
+        result["source"] = {
+            "filename": safe_name,
+            "sheet": parsed.sheet_name,
+        }
+        result["demo"] = False
+        return result
+    except ReportInputError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except ReportSchemaError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    finally:
+        await file.close()
