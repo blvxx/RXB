@@ -9,6 +9,9 @@ from rxb.main import app
 
 client = TestClient(app)
 WB_FIXTURE = Path(__file__).parent / "fixtures" / "wildberries_finance_sample.json"
+WB_RECONCILIATION_FIXTURE = (
+    Path(__file__).parent / "fixtures" / "wildberries_reconciliation_package.json"
+)
 
 
 def test_health_endpoint_and_security_headers() -> None:
@@ -164,3 +167,18 @@ def test_upload_sanitizes_path_from_filename() -> None:
 
     assert response.status_code == 200
     assert response.json()["source"]["filename"] == "sample.csv"
+
+
+def test_upload_wildberries_reconciliation_package_returns_integrity_and_totals() -> None:
+    response = client.post(
+        "/api/analyze",
+        params={"filename": "wildberries-reconciliation.json"},
+        content=WB_RECONCILIATION_FIXTURE.read_bytes(),
+        headers={"content-type": "application/json"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["integrity"]["status"] == "complete"
+    assert body["reconciliation"]["status"] == "matched"
+    assert body["reconciliation"]["reports"][0]["report_id"] == "700001"
