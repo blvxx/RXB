@@ -65,6 +65,115 @@ async function requestReport(url, options = {}) {
   return payload;
 }
 
+
+const reconciliationLabels = {
+  forPaySum: "К перечислению за товар (продажи − возвраты)",
+  deliveryServiceSum: "Логистика",
+  paidStorageSum: "Хранение",
+  paidAcceptanceSum: "Приёмка",
+  penaltySum: "Штрафы",
+  deductionSum: "Прочие удержания и выплаты",
+  additionalPaymentSum: "Дополнительные выплаты / списания",
+  cashbackAmountSum: "Компенсация кешбэка",
+  cashbackDiscountSum: "Скидка за счёт кешбэка",
+  cashbackCommissionChangeSum: "Изменение комиссии кешбэка",
+  bankPaymentSum: "Итого к выплате по формуле",
+};
+
+const reconciliationStatusLabels = {
+  matched: "Суммы сходятся",
+  mismatch: "Есть расхождения",
+  partial: "Сверка частичная",
+  not_ready: "Полнота не подтверждена",
+  not_checked: "Сверка не проводилась",
+};
+
+const integrityStatusLabels = {
+  complete: "Структурная полнота подтверждена по манифесту",
+  incomplete: "Полнота выгрузки не подтверждена",
+  not_verified: "Полнота выгрузки не проверена",
+};
+
+function renderReconciliation(integrity, reconciliation) {
+  const panel = document.querySelector("#reconciliation-panel");
+  if (!integrity && !reconciliation) {
+    panel.classList.add("hidden");
+    return;
+  }
+
+  panel.classList.remove("hidden");
+  const integrityStatus = integrity?.status || "not_verified";
+  const reconcileStatus = reconciliation?.status || "not_checked";
+  const statusElement = document.querySelector("#reconciliation-status");
+  statusElement.className = "reconciliation-status status-" + reconcileStatus;
+  statusElement.textContent =
+    (integrityStatusLabels[integrityStatus] || integrityStatusLabels.not_verified) +
+    " · " +
+    (reconciliationStatusLabels[reconcileStatus] || reconciliationStatusLabels.not_checked);
+
+  document.querySelector("#reconciliation-note").textContent =
+    reconciliation?.notice ||
+    "Для сравнения сумм со сводкой WB загрузите пакет RXB с детализацией и списком отчётов.";
+
+  const meta = [];
+  if (integrity?.details_final_http_status !== undefined) {
+    meta.push("Детализация: HTTP " + integrity.details_final_http_status);
+  }
+  if (integrity?.reports_final_http_status !== undefined) {
+    meta.push("Список отчётов: HTTP " + integrity.reports_final_http_status);
+  }
+  if (integrity?.requested_date_from && integrity?.requested_date_to) {
+    meta.push("Период: " + integrity.requested_date_from + " — " + integrity.requested_date_to);
+  }
+  if (integrity?.reports_in_summary !== undefined) {
+    meta.push("Отчётов в сводке: " + formatNumber(integrity.reports_in_summary));
+  }
+  if (integrity?.details_rows_received !== undefined) {
+    meta.push("Строк получено: " + formatNumber(integrity.details_rows_received));
+  }
+  if (integrity?.details_rows_unique !== undefined) {
+    meta.push("Уникальных строк: " + formatNumber(integrity.details_rows_unique));
+  }
+  document.querySelector("#reconciliation-meta").textContent = meta.join(" · ");
+
+  const issues = [
+    ...(integrity?.issues || []),
+    ...(integrity?.warnings || []),
+  ];
+  const issuesElement = document.querySelector("#reconciliation-issues");
+  issuesElement.innerHTML = issues.map((issue) => "<li>" + escapeHtml(issue) + "</li>").join("");
+  issuesElement.classList.toggle("hidden", issues.length === 0);
+
+  const rows = [];
+  for (const report of reconciliation?.reports || []) {
+    for (const check of report.checks || []) {
+      const label = reconciliationLabels[check.field] || check.field;
+      const checkStatus = check.status || "not_checked";
+      const checkLabel = checkStatus === "match"
+        ? "Совпадает"
+        : checkStatus === "mismatch"
+          ? "Расхождение"
+          : "Не проверено";
+      rows.push(
+        "<tr>" +
+        "<td>" + escapeHtml(report.report_id) + "<span class=\"reconciliation-currency\">" +
+        escapeHtml(report.currency) + "</span></td>" +
+        "<td>" + escapeHtml(label) + "</td>" +
+        "<td>" + formatNumber(check.actual) + "</td>" +
+        "<td>" + formatNumber(check.expected) + "</td>" +
+        "<td>" + formatNumber(check.difference) + "</td>" +
+        '<td><span class="reconciliation-check status-' + escapeHtml(checkStatus) + '">' +
+        checkLabel + "</span></td>" +
+        "</tr>"
+      );
+    }
+  }
+
+  const body = document.querySelector("#reconciliation-body");
+  body.innerHTML = rows.join("");
+  document.querySelector("#reconciliation-table-wrap").classList.toggle("hidden", rows.length === 0);
+}
+
 function renderReport(report) {
   const items = Array.isArray(report.items) ? report.items : [];
   document.querySelector("#rows-total").textContent = formatNumber(report.rows_total);
@@ -78,6 +187,7 @@ function renderReport(report) {
     "Правила " + (report.rules_version || "—");
   document.querySelector("#result-notice").textContent =
     report.notice || "Проверьте каждую отмеченную строку вручную.";
+  renderReconciliation(report.integrity, report.reconciliation);
 
   document.querySelector("#demo-label").classList.toggle("hidden", !report.demo);
   resultsBody.innerHTML = items.map((item) => {
