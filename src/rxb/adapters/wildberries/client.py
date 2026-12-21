@@ -19,6 +19,7 @@ DETAILS_URL = API_BASE + "/api/finance/v1/sales-reports/detailed"
 REPORTS_LIMIT = 1_000
 DETAILS_LIMIT = 100_000
 MAX_DETAILS_RECORDS = 100_000
+MAX_REPORT_RECORDS = 100_000
 
 DETAIL_FIELDS = [
     "rrdId",
@@ -161,6 +162,7 @@ class WildberriesFinanceClient:
         reports: list[dict[str, Any]] = []
         offset = 0
         pages = 0
+        seen_page_signatures: set[tuple[str, ...]] = set()
         while True:
             status, rows = self._post(
                 REPORTS_URL,
@@ -184,6 +186,17 @@ class WildberriesFinanceClient:
                 )
             if len(rows) > limit:
                 raise WildberriesAPIError("WB API вернул больше строк, чем задано в limit.")
+            if len(reports) + len(rows) > MAX_REPORT_RECORDS:
+                raise WildberriesAPIError(
+                    f"В списке больше {MAX_REPORT_RECORDS} отчётов. "
+                    "Разделите диапазон на меньшие интервалы."
+                )
+            page_signature = tuple(str(row.get("reportId", "")) for row in rows)
+            if page_signature in seen_page_signatures:
+                raise WildberriesAPIError(
+                    "WB API повторил страницу списка отчётов. Пагинация остановлена."
+                )
+            seen_page_signatures.add(page_signature)
             reports.extend(rows)
             offset += len(rows)
 
