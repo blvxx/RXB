@@ -155,3 +155,23 @@ def test_client_retries_http_429_using_wb_retry_header() -> None:
     assert rows == []
     assert waits == [7.0]
     assert len(opener.requests) == 2
+
+
+
+def test_client_stops_if_report_list_page_repeats() -> None:
+    report = {
+        "reportId": 10,
+        "dateFrom": "2026-03-16",
+        "dateTo": "2026-03-22",
+        "currency": "RUB",
+    }
+    opener = FakeOpener([FakeResponse(200, [report]), FakeResponse(200, [report])])
+    client = WildberriesFinanceClient(
+        "test-token",
+        min_interval_seconds=0,
+        opener=opener,
+        sleeper=lambda _seconds: None,
+    )
+
+    with pytest.raises(WildberriesAPIError, match="повторил страницу"):
+        client.fetch_reports("2026-03-16", "2026-03-22", "weekly", limit=1)
