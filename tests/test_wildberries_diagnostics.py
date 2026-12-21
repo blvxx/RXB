@@ -75,7 +75,6 @@ def test_safe_diagnostics_requires_full_reconciliation_package() -> None:
         build_safe_diagnostics([])
 
 
-
 def _run_cli(input_file: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(SCRIPT), "--input", str(input_file)],
@@ -142,9 +141,7 @@ def test_cli_returns_one_for_incomplete_package(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("file_content", ["{invalid json", ""])
-def test_cli_returns_two_without_echoing_file_contents(
-    tmp_path: Path, file_content: str
-) -> None:
+def test_cli_returns_two_without_echoing_file_contents(tmp_path: Path, file_content: str) -> None:
     package_path = tmp_path / "broken-package.json"
     package_path.write_text(file_content, encoding="utf-8")
 
