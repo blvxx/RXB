@@ -14,7 +14,6 @@ RECONCILIATION_FIXTURE = (
     Path(__file__).parent / "fixtures" / "wildberries_reconciliation_package.json"
 )
 
-
 def test_wildberries_fixture_flags_penalty_and_deduction_only() -> None:
     payload = json.loads(FIXTURE.read_text(encoding="utf-8"))
 
@@ -27,7 +26,6 @@ def test_wildberries_fixture_flags_penalty_and_deduction_only() -> None:
     assert result["candidate_amount_total"] == pytest.approx(6585.35)
     assert "wb_penalty_present" in result["items"][0]["flags"]
     assert "wb_deduction_present" in result["items"][1]["flags"]
-
 
 def test_public_official_docs_sample_is_parsed_without_counting_other_expenses() -> None:
     payload = json.loads(OFFICIAL_DOCS_FIXTURE.read_text(encoding="utf-8"))
@@ -43,7 +41,6 @@ def test_public_official_docs_sample_is_parsed_without_counting_other_expenses()
     serialized = json.dumps(result, ensure_ascii=False)
     for ignored_amount in ("12647.29", "865", "1.349", "14.89"):
         assert ignored_amount not in serialized
-
 
 def test_normal_sale_and_logistics_are_not_flagged_without_reference_tariff() -> None:
     result = analyze_wildberries_payload(
@@ -65,7 +62,6 @@ def test_normal_sale_and_logistics_are_not_flagged_without_reference_tariff() ->
     assert result["candidate_rows"] == 0
     assert result["candidate_amount_total"] == 0
 
-
 def test_penalty_marker_without_amount_is_still_shown_for_manual_review() -> None:
     result = analyze_wildberries_payload(
         [{"rrdId": 2, "bonusTypeName": "Штраф МП", "penalty": "0"}]
@@ -74,7 +70,6 @@ def test_penalty_marker_without_amount_is_still_shown_for_manual_review() -> Non
     assert result["candidate_rows"] == 1
     assert "wb_operation_marker" in result["items"][0]["flags"]
     assert result["items"][0]["amount"] == 0
-
 
 def test_duplicate_rrd_id_is_flagged_and_not_counted_twice() -> None:
     row = {
@@ -90,7 +85,6 @@ def test_duplicate_rrd_id_is_flagged_and_not_counted_twice() -> None:
     assert result["items"][1]["included_in_total"] is False
     assert result["candidate_amount_total"] == 100
 
-
 def test_malformed_money_value_is_flagged_instead_of_silently_ignored() -> None:
     result = analyze_wildberries_payload(
         [{"rrdId": 4, "docTypeName": "Удержание", "deduction": "not-a-number"}]
@@ -104,7 +98,6 @@ def test_malformed_money_value_is_flagged_instead_of_silently_ignored() -> None:
 def test_invalid_api_shape_is_rejected(payload) -> None:
     with pytest.raises(WildberriesSchemaError):
         analyze_wildberries_payload(payload)
-
 
 def test_personal_and_unneeded_fields_are_not_echoed_in_results() -> None:
     result = analyze_wildberries_payload(
@@ -127,7 +120,6 @@ def test_personal_and_unneeded_fields_are_not_echoed_in_results() -> None:
 
 def _load_reconciliation_package() -> dict:
     return json.loads(RECONCILIATION_FIXTURE.read_text(encoding="utf-8"))
-
 
 def test_reconciliation_package_verifies_completeness_and_control_totals() -> None:
     result = analyze_wildberries_payload(_load_reconciliation_package())
@@ -153,7 +145,6 @@ def test_reconciliation_package_verifies_completeness_and_control_totals() -> No
     assert retail_check["expected"] == pytest.approx(500)
     assert result["candidate_amount_total"] == pytest.approx(8.89)
 
-
 def test_reconciliation_uses_report_id_and_rrd_id_pair() -> None:
     first = {
         "reportId": 10,
@@ -173,7 +164,6 @@ def test_reconciliation_uses_report_id_and_rrd_id_pair() -> None:
     assert result["candidate_amount_total"] == 30
     assert "wb_duplicate_rrd_id" not in result["items"][1]["flags"]
 
-
 def test_reconciliation_removes_identical_duplicate_rows_before_summing() -> None:
     package = _load_reconciliation_package()
     package["details"].append(package["details"][0].copy())
@@ -185,7 +175,6 @@ def test_reconciliation_removes_identical_duplicate_rows_before_summing() -> Non
     assert result["integrity"]["details_rows_unique"] == 2
     assert result["integrity"]["warnings"]
     assert result["candidate_amount_total"] == pytest.approx(8.89)
-
 
 def test_reconciliation_marks_conflicting_duplicate_pair_incomplete() -> None:
     package = _load_reconciliation_package()
@@ -199,7 +188,6 @@ def test_reconciliation_marks_conflicting_duplicate_pair_incomplete() -> None:
     assert result["integrity"]["conflicting_duplicate_keys"] == 1
     assert result["reconciliation"]["status"] == "not_ready"
 
-
 def test_reconciliation_requires_final_204_for_both_pagination_loops() -> None:
     package = _load_reconciliation_package()
     package["export"]["details_final_http_status"] = 429
@@ -210,7 +198,6 @@ def test_reconciliation_requires_final_204_for_both_pagination_loops() -> None:
     assert any("HTTP 204" in issue for issue in result["integrity"]["issues"])
     assert result["reconciliation"]["status"] == "not_ready"
 
-
 def test_reconciliation_requires_date_range_to_cover_whole_reports() -> None:
     package = _load_reconciliation_package()
     package["export"]["date_from"] = "2026-03-17"
@@ -219,7 +206,6 @@ def test_reconciliation_requires_date_range_to_cover_whole_reports() -> None:
 
     assert result["integrity"]["status"] == "incomplete"
     assert any("не покрывает полностью" in issue for issue in result["integrity"]["issues"])
-
 
 def test_reconciliation_detects_missing_report_details() -> None:
     package = _load_reconciliation_package()
@@ -230,7 +216,6 @@ def test_reconciliation_detects_missing_report_details() -> None:
     assert result["integrity"]["status"] == "incomplete"
     assert result["integrity"]["missing_report_ids"] == ["700001"]
     assert result["reconciliation"]["reports"][0]["status"] == "partial"
-
 
 def test_reconciliation_detects_a_control_total_mismatch() -> None:
     package = _load_reconciliation_package()
@@ -249,7 +234,6 @@ def test_reconciliation_detects_a_control_total_mismatch() -> None:
     assert penalty_check["actual"] == pytest.approx(2.35)
     assert penalty_check["expected"] == pytest.approx(99)
 
-
 def test_reconciliation_does_not_claim_match_when_a_detail_field_was_not_requested() -> None:
     package = _load_reconciliation_package()
     del package["details"][0]["cashbackDiscount"]
@@ -265,15 +249,12 @@ def test_reconciliation_does_not_claim_match_when_a_detail_field_was_not_request
     )
     assert cashback_check["status"] == "not_checked"
 
-
 def test_reconciliation_rejects_malformed_package_metadata() -> None:
     package = _load_reconciliation_package()
     package["export"]["period"] = "monthly"
 
     with pytest.raises(WildberriesSchemaError):
         analyze_wildberries_payload(package)
-
-
 
 def test_reconciliation_marks_quantity_two_count_unchecked_if_any_quantity_is_missing() -> None:
     package = _load_reconciliation_package()
