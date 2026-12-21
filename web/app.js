@@ -276,9 +276,6 @@ async function showDemo(url, successMessage) {
 
 async function analyzeFile(file) {
   if (!file) return;
-  analyzedFile = null;
-  exportButton.classList.add("hidden");
-  exportButton.disabled = true;
   const extension = file.name.split(".").pop().toLowerCase();
   if (!["csv", "xlsx", "json"].includes(extension)) {
     setBusy(false, "Поддерживаются CSV, XLSX и JSON-ответ финансового API WB.");
@@ -331,7 +328,7 @@ async function exportCurrentReport() {
     document.body.append(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(objectUrl);
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
     setBusy(false, "XLSX-отчёт сформирован и передан браузеру.");
   } catch (error) {
     setBusy(false, error.message);
