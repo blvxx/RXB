@@ -150,4 +150,5 @@ def test_cli_returns_two_without_echoing_file_contents(tmp_path: Path, file_cont
     assert result.returncode == 2
     assert result.stdout == ""
     assert "Ошибка:" in result.stderr
-    assert file_content not in result.stderr
+    if file_content:
+        assert file_content not in result.stderr
