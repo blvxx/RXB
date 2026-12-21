@@ -228,3 +228,19 @@ def test_export_xlsx_rejects_oversized_body(monkeypatch) -> None:
     )
 
     assert response.status_code == 413
+
+
+def test_export_wildberries_reconciliation_includes_summary_checks() -> None:
+    response = client.post(
+        "/api/export/xlsx",
+        params={"filename": "wildberries-reconciliation.json"},
+        content=WB_RECONCILIATION_FIXTURE.read_bytes(),
+        headers={"content-type": "application/json"},
+    )
+
+    assert response.status_code == 200
+    workbook = load_workbook(BytesIO(response.content))
+    reconciliation = workbook["Сверка WB"]
+    assert reconciliation["A2"].value == "700001"
+    assert reconciliation["B2"].value == "RUB"
+    assert reconciliation.max_row > 2
