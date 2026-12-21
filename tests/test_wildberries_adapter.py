@@ -9,9 +9,7 @@ from rxb.adapters.wildberries.finance import (
 )
 
 FIXTURE = Path(__file__).parent / "fixtures" / "wildberries_finance_sample.json"
-OFFICIAL_DOCS_FIXTURE = (
-    Path(__file__).parent / "fixtures" / "wildberries_official_docs_sample.json"
-)
+OFFICIAL_DOCS_FIXTURE = Path(__file__).parent / "fixtures" / "wildberries_official_docs_sample.json"
 
 
 def test_wildberries_fixture_flags_penalty_and_deduction_only() -> None:
