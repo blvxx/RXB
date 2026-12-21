@@ -283,3 +283,31 @@ def test_reconciliation_marks_quantity_two_count_unchecked_if_any_quantity_is_mi
     report = result["reconciliation"]["reports"][0]
     assert report["quantity_two_rows_status"] == "not_checked"
     assert report["quantity_two_rows_count"] is None
+
+
+
+def test_candidate_totals_are_not_combined_across_currencies() -> None:
+    result = analyze_wildberries_payload(
+        [
+            {
+                "reportId": 10,
+                "rrdId": 1,
+                "currency": "RUB",
+                "docTypeName": "Удержание",
+                "penalty": "10.00",
+            },
+            {
+                "reportId": 11,
+                "rrdId": 2,
+                "currency": "KZT",
+                "docTypeName": "Удержание",
+                "penalty": "5.00",
+            },
+        ]
+    )
+
+    assert result["candidate_amount_total"] is None
+    assert result["candidate_amount_totals_by_currency"] == {
+        "KZT": pytest.approx(5),
+        "RUB": pytest.approx(10),
+    }
