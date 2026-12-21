@@ -248,7 +248,8 @@ def _analyze_detail_rows(records: list[dict[str, Any]]) -> dict[str, Any]:
             )
         ),
         "candidate_amount_totals_by_currency": {
-            currency: float(amount) for currency, amount in sorted(candidate_totals_by_currency.items())
+            currency: float(amount)
+            for currency, amount in sorted(candidate_totals_by_currency.items())
         },
         "items": items,
         "notice": (
