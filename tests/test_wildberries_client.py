@@ -42,6 +42,7 @@ class FakeOpener:
             raise response
         return response
 
+
 def test_client_paginates_report_list_by_offset_and_details_by_rrd_id() -> None:
     report = {
         "reportId": 9223372036854775807,
@@ -99,6 +100,7 @@ def test_client_paginates_report_list_by_offset_and_details_by_rrd_id() -> None:
     assert "reportId" in detail_page_two["fields"]
     assert opener.requests[0].get_header("Authorization") == "test-token"
 
+
 def test_client_stops_if_rrd_id_cursor_repeats() -> None:
     rows = [{"reportId": 1, "rrdId": 50, "currency": "RUB"}]
     opener = FakeOpener([FakeResponse(200, rows), FakeResponse(200, rows)])
@@ -112,6 +114,7 @@ def test_client_stops_if_rrd_id_cursor_repeats() -> None:
     with pytest.raises(WildberriesAPIError, match="повторил rrdId"):
         client.fetch_details("2026-03-16", "2026-03-22", "weekly", limit=10)
 
+
 def test_client_does_not_treat_empty_http_200_as_end_of_pagination() -> None:
     opener = FakeOpener([FakeResponse(200, [])])
     client = WildberriesFinanceClient(
@@ -123,6 +126,7 @@ def test_client_does_not_treat_empty_http_200_as_end_of_pagination() -> None:
 
     with pytest.raises(WildberriesAPIError, match="пустой список"):
         client.fetch_reports("2026-03-16", "2026-03-22", "weekly")
+
 
 def test_client_retries_http_429_using_wb_retry_header() -> None:
     headers = {"X-Ratelimit-Retry": "7"}
@@ -151,6 +155,7 @@ def test_client_retries_http_429_using_wb_retry_header() -> None:
     assert rows == []
     assert waits == [7.0]
     assert len(opener.requests) == 2
+
 
 def test_client_stops_if_report_list_page_repeats() -> None:
     report = {
