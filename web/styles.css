@@ -372,14 +372,20 @@ tbody tr:last-child td { border-bottom: 0; }
   }
 
   .metric-card,
-  .reconciliation-panel,
-  .table-card,
   .disclaimer {
     border: 1px solid #bbb !important;
     border-radius: 3px;
     background: #fff !important;
     box-shadow: none !important;
     break-inside: avoid;
+  }
+
+  .reconciliation-panel,
+  .table-card {
+    border: 1px solid #bbb !important;
+    border-radius: 3px;
+    background: #fff !important;
+    box-shadow: none !important;
   }
 
   .metric-value { color: #111 !important; font-size: 20pt; }
