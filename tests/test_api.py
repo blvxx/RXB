@@ -61,9 +61,7 @@ def test_upload_xlsx_returns_candidates() -> None:
         params={"filename": "sample.xlsx"},
         content=buffer.getvalue(),
         headers={
-            "content-type": (
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            )
+            "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         },
     )
 

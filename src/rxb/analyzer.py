@@ -223,11 +223,7 @@ def analyze_report(
             flags.add("unreadable_amount")
             reasons.append("Не удалось распознать сумму в этой строке.")
 
-        row_number = (
-            report.row_numbers[index]
-            if index < len(report.row_numbers)
-            else index + 2
-        )
+        row_number = report.row_numbers[index] if index < len(report.row_numbers) else index + 2
         prepared.append(
             {
                 "row_number": row_number,

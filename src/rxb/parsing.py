@@ -42,9 +42,7 @@ def _decode_csv(content: bytes) -> str:
             return content.decode(encoding)
         except UnicodeDecodeError:
             continue
-    raise ReportInputError(
-        "Не удалось прочитать CSV. Сохраните файл в UTF-8 или Windows-1251."
-    )
+    raise ReportInputError("Не удалось прочитать CSV. Сохраните файл в UTF-8 или Windows-1251.")
 
 
 def _parse_csv(content: bytes) -> ParsedReport:
@@ -77,8 +75,7 @@ def _parse_csv(content: bytes) -> ParsedReport:
             raise ReportInputError(f"В файле больше {MAX_REPORT_ROWS} строк данных.")
         if len(row) > MAX_REPORT_COLUMNS:
             raise ReportInputError(
-                f"В строке {line_number} слишком много колонок. "
-                f"Лимит: {MAX_REPORT_COLUMNS}."
+                f"В строке {line_number} слишком много колонок. Лимит: {MAX_REPORT_COLUMNS}."
             )
         rows.append(tuple(row))
         row_numbers.append(line_number)
@@ -142,8 +139,7 @@ def _parse_xlsx(content: bytes) -> ParsedReport:
                 raise ReportInputError(f"В файле больше {MAX_REPORT_ROWS} строк данных.")
             if len(values) > MAX_REPORT_COLUMNS:
                 raise ReportInputError(
-                    f"В строке {row_number} слишком много колонок. "
-                    f"Лимит: {MAX_REPORT_COLUMNS}."
+                    f"В строке {row_number} слишком много колонок. Лимит: {MAX_REPORT_COLUMNS}."
                 )
             if headers is None:
                 if _is_empty_row(values):
