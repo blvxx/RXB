@@ -141,6 +141,8 @@ def test_reconciliation_package_verifies_completeness_and_control_totals() -> No
     report = result["reconciliation"]["reports"][0]
     assert report["report_id"] == "700001"
     assert report["status"] == "matched"
+    assert report["quantity_two_rows_status"] == "checked"
+    assert report["quantity_two_rows_count"] == 1
     assert all(
         check["status"] == "match"
         for check in report["checks"]
