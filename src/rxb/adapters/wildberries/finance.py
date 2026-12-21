@@ -501,9 +501,9 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
     warnings: list[str] = []
     detail_status = export.get("details_final_http_status")
     reports_status = export.get("reports_final_http_status")
-    if detail_status != 204 or isinstance(detail_status, bool):
+    if type(detail_status) is not int or detail_status != 204:
         issues.append("Не подтверждён финальный HTTP 204 после выгрузки страниц детализации.")
-    if reports_status != 204 or isinstance(reports_status, bool):
+    if type(reports_status) is not int or reports_status != 204:
         issues.append("Не подтверждён финальный HTTP 204 после получения списка отчётов.")
 
     for report in reports:
