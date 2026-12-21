@@ -16,6 +16,16 @@ POST https://finance-api.wildberries.ru/api/finance/v1/sales-reports/detailed
 - https://dev.wildberries.ru/knowledge-base/articles/01a20b21-e05e-7cbf-89e4-8ac1dac520aa/vygruzit-otchiot-o-realizatsii-polnost-iu-i-sverit-s-kabinetom
 - https://seller.wildberries.ru/instructions/ru/ru/material/how-to-read-fimancial-reports-detalization
 
+## Публичный пример для проверки
+
+В тестах есть отдельная фикстура `tests/fixtures/wildberries_official_docs_sample.json`, составленная на основе опубликованной WB примерной записи ответа метода детализации. Это **не реальный отчёт продавца и не выгрузка из действующего кабинета**. Идентификаторы отчёта, строки и товара заменены; даты и описательные метаданные обезличены; поля с ИНН, именем продавца, адресами и кодами маркировки исключены.
+
+В фикстуре сохранены показательные денежные поля из примера документации: `penalty`, `deduction`, а также расходы `paidStorage`, `paidAcceptance`, `rebillLogisticCost` и `acquiringFee`. Тест проверяет, что адаптер суммирует только штраф и удержание и не включает остальные расходы в эту сумму.
+
+Этот образец подтверждает совместимость с опубликованной структурой ответа, но **не заменяет проверку на реальной обезличенной выгрузке продавца** и не подтверждает корректность сверки с итогами личного кабинета.
+
+Источник: [официальная документация WB API — детализация отчётов реализации](https://dev.wildberries.ru/docs/openapi/documents-and-accounting), пример ответа метода `sales-reports/detailed`.
+
 ## Как получить данные
 
 ### Через кабинет продавца
