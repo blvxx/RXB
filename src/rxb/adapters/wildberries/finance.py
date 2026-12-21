@@ -519,12 +519,19 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
     if unexpected_groups:
         issues.append("В детализации найдены reportId/currency, которых нет в сводке.")
     if currency_mismatches:
-        issues.append("В детализации есть валюта, отличающаяся от валюты сводки для того же reportId.")
+        issues.append(
+            "В детализации есть валюта, отличающаяся от валюты сводки "
+            "для того же reportId."
+        )
     if conflicting_duplicates:
-        issues.append("Один и тот же (reportId, rrdId) содержит разные данные; сверка неоднозначна.")
+        issues.append(
+            "Один и тот же (reportId, rrdId) содержит разные данные; "
+            "сверка неоднозначна."
+        )
     if identical_duplicates:
         warnings.append(
-            f"Найдено {identical_duplicates} точных повторов строк; для сумм оставлен один экземпляр каждого."
+            f"Найдено {identical_duplicates} точных повторов строк; "
+            "для сумм оставлен один экземпляр каждого."
         )
 
     completeness_ok = not issues
@@ -584,7 +591,10 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
                         "message": (
                             "Нет строк детализации для этого отчёта."
                             if not rows
-                            else "Есть конфликтующие повторы строк; сначала устраните неоднозначность."
+                            else (
+                                "Есть конфликтующие повторы строк; "
+                                "сначала устраните неоднозначность."
+                            )
                         ),
                     }
                 )
@@ -646,7 +656,8 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
         "reports": report_results,
         "notice": (
             "Сверка выполнена по документированным формулам WB и группировке reportId/currency. "
-            "Она проверяет согласованность загруженных данных, но сама по себе не доказывает ошибку WB."
+            "Она проверяет согласованность загруженных данных, но сама по себе "
+            "не доказывает ошибку WB."
         ),
     }
     return result
