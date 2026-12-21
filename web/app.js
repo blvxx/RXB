@@ -2,12 +2,14 @@ const fileInput = document.querySelector("#file-input");
 const dropZone = document.querySelector("#drop-zone");
 const demoButton = document.querySelector("#demo-button");
 const demoWbButton = document.querySelector("#demo-wb-button");
+const exportButton = document.querySelector("#export-button");
 const statusMessage = document.querySelector("#status-message");
 const results = document.querySelector("#results");
 const resultsBody = document.querySelector("#results-body");
 const emptyResults = document.querySelector("#empty-results");
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
+let analyzedFile = null;
 
 const severityLabels = {
   high: "Высокий",
@@ -51,6 +53,8 @@ function setBusy(isBusy, message = "") {
   demoButton.disabled = isBusy;
   demoWbButton.disabled = isBusy;
   fileInput.disabled = isBusy;
+  exportButton.disabled = isBusy || !analyzedFile;
+  exportButton.textContent = isBusy ? "Готовим XLSX…" : "Скачать XLSX";
   demoButton.textContent = isBusy ? "Проверяем…" : "Общий пример ↗";
   demoWbButton.textContent = isBusy ? "Проверяем…" : "Пример WB API ↗";
   statusMessage.textContent = message;
@@ -207,7 +211,10 @@ function formatCandidateTotal(report) {
   return formatNumber(report.candidate_amount_total);
 }
 
-function renderReport(report) {
+function renderReport(report, sourceFile = null) {
+  analyzedFile = sourceFile;
+  exportButton.classList.toggle("hidden", !analyzedFile);
+  exportButton.disabled = !analyzedFile;
   const items = Array.isArray(report.items) ? report.items : [];
   document.querySelector("#rows-total").textContent = formatNumber(report.rows_total);
   document.querySelector("#candidate-rows").textContent = formatNumber(report.candidate_rows);
@@ -260,7 +267,7 @@ async function showDemo(url, successMessage) {
   setBusy(true, "Загружаем синтетический пример…");
   try {
     const report = await requestReport(url);
-    renderReport(report);
+    renderReport(report, null);
     setBusy(false, successMessage);
   } catch (error) {
     setBusy(false, error.message);
@@ -269,6 +276,9 @@ async function showDemo(url, successMessage) {
 
 async function analyzeFile(file) {
   if (!file) return;
+  analyzedFile = null;
+  exportButton.classList.add("hidden");
+  exportButton.disabled = true;
   const extension = file.name.split(".").pop().toLowerCase();
   if (!["csv", "xlsx", "json"].includes(extension)) {
     setBusy(false, "Поддерживаются CSV, XLSX и JSON-ответ финансового API WB.");
@@ -287,7 +297,7 @@ async function analyzeFile(file) {
       headers: { "Content-Type": file.type || "application/octet-stream" },
       body: file,
     });
-    renderReport(report);
+    renderReport(report, file);
     setBusy(false, "Проверка завершена. Все отмеченные строки нужно сверить вручную.");
   } catch (error) {
     setBusy(false, error.message);
@@ -295,6 +305,40 @@ async function analyzeFile(file) {
     fileInput.value = "";
   }
 }
+
+async function exportCurrentReport() {
+  if (!analyzedFile) return;
+
+  const file = analyzedFile;
+  setBusy(true, "Повторно проверяем локальный файл и собираем XLSX…");
+  try {
+    const filename = encodeURIComponent(file.name);
+    const response = await fetch("/api/export/xlsx?filename=" + filename, {
+      method: "POST",
+      headers: { "Content-Type": file.type || "application/octet-stream" },
+      body: file,
+    });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      throw new Error(payload.detail || "Не удалось сформировать XLSX.");
+    }
+
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = "rxb-analysis.xlsx";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(objectUrl);
+    setBusy(false, "XLSX-отчёт сформирован и передан браузеру.");
+  } catch (error) {
+    setBusy(false, error.message);
+  }
+}
+
+exportButton.addEventListener("click", exportCurrentReport);
 
 demoButton.addEventListener("click", () => {
   showDemo("/api/demo", "Показан общий синтетический пример.");
