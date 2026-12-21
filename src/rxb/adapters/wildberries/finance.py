@@ -532,6 +532,8 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
         "reports_in_summary": len(reports),
         "details_rows_received": len(details),
         "details_rows_unique": len(unique_details),
+        "reports_pages_received": export.get("reports_pages_received"),
+        "details_pages_received": export.get("details_pages_received"),
         "identical_duplicates_removed": identical_duplicates,
         "conflicting_duplicate_keys": len(conflicting_duplicates),
         "missing_report_ids": missing_report_ids,
@@ -552,6 +554,12 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
         key = (report_id, currency)
         rows = detail_groups.get(key, [])
         row_conflict = any(conflict[0] == report_id for conflict in conflicting_duplicates)
+        quantity_is_complete = bool(rows) and all("quantity" in row for row in rows)
+        quantity_two_rows_count = (
+            sum(1 for row in rows if _decimal(row.get("quantity")) == Decimal("2"))
+            if quantity_is_complete
+            else None
+        )
 
         checks: list[dict[str, Any]] = []
         if rows and not row_conflict:
@@ -637,6 +645,8 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
                 "date_from": report["date_from"].isoformat(),
                 "date_to": report["date_to"].isoformat(),
                 "rows_count": len(rows),
+                "quantity_two_rows_count": quantity_two_rows_count,
+                "quantity_two_rows_status": "checked" if quantity_is_complete else "not_checked",
                 "status": report_status,
                 "checks": checks,
                 "retail_amount_sum": _number(_decimal(report["summary"].get("retailAmountSum"))),
