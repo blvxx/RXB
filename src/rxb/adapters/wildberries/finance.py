@@ -239,9 +239,13 @@ def _analyze_detail_rows(records: list[dict[str, Any]]) -> dict[str, Any]:
         "rows_total": len(records),
         "candidate_rows": len(items),
         "candidate_amount_total": (
-            float(next(iter(candidate_totals_by_currency.values())))
-            if len(candidate_totals_by_currency) <= 1
-            else None
+            0.0
+            if not candidate_totals_by_currency
+            else (
+                float(next(iter(candidate_totals_by_currency.values())))
+                if len(candidate_totals_by_currency) == 1
+                else None
+            )
         ),
         "candidate_amount_totals_by_currency": {
             currency: float(amount) for currency, amount in sorted(candidate_totals_by_currency.items())
