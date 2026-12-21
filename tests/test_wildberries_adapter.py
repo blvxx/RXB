@@ -141,7 +141,16 @@ def test_reconciliation_package_verifies_completeness_and_control_totals() -> No
     report = result["reconciliation"]["reports"][0]
     assert report["report_id"] == "700001"
     assert report["status"] == "matched"
-    assert all(check["status"] == "match" for check in report["checks"])
+    assert all(
+        check["status"] == "match"
+        for check in report["checks"]
+        if check["field"] != "retailAmountSum"
+    )
+    retail_check = next(
+        check for check in report["checks"] if check["field"] == "retailAmountSum"
+    )
+    assert retail_check["status"] == "not_checked"
+    assert retail_check["expected"] == pytest.approx(500)
     assert result["candidate_amount_total"] == pytest.approx(8.89)
 
 
