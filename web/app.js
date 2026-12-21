@@ -115,6 +115,9 @@ function renderReconciliation(integrity, reconciliation) {
   document.querySelector("#reconciliation-note").textContent =
     reconciliation?.notice ||
     "Для сравнения сумм со сводкой WB загрузите пакет RXB с детализацией и списком отчётов.";
+  document.querySelector("#reconciliation-source-note").textContent =
+    integrity?.metadata_note ||
+    "Используйте одинаковый период и валюту. Строки с quantity = 2 показываются отдельно.";
 
   const meta = [];
   if (integrity?.details_final_http_status !== undefined) {
