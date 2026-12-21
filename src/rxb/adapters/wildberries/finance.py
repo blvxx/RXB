@@ -1,18 +1,17 @@
-"""Адаптер документированного WB API: детализация отчётов реализации.
-
-Источник: POST /api/finance/v1/sales-reports/detailed.
-Адаптер использует только разрешённый список полей и не копирует исходные записи целиком.
-"""
+"""Адаптер документированного WB API: финансовая детализация и сверка отчётов."""
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
 from rxb.analyzer import parse_amount
 
-WB_ADAPTER_VERSION = "0.1.0"
+WB_ADAPTER_VERSION = "0.2.0"
 MAX_WB_RECORDS = 100_000
+RECONCILIATION_FORMAT = "rxb.wildberries.reconciliation.v1"
+MONEY_TOLERANCE = Decimal("0.01")
 
 REQUIRED_SCHEMA_KEYS = {
     "rrdId",
@@ -40,15 +39,53 @@ MONEY_FIELDS = {
     "deduction": "удержание",
 }
 
+# Формулы сверки ниже повторяют правила из актуальной инструкции WB.
+# retailAmountSum намеренно не рассчитывается: инструкция сверки не задаёт
+# для этого поля достаточно однозначную формулу по строкам детализации.
+DETAIL_SUM_CHECKS = (
+    ("forPaySum", "forPay", "sales_minus_returns"),
+    ("deliveryServiceSum", "deliveryService", "sum"),
+    ("paidStorageSum", "paidStorage", "sum"),
+    ("paidAcceptanceSum", "paidAcceptance", "sum"),
+    ("penaltySum", "penalty", "sum"),
+    ("deductionSum", "deduction", "sum"),
+    ("additionalPaymentSum", "additionalPayment", "sum"),
+    ("cashbackAmountSum", "cashbackAmount", "sales_minus_returns"),
+    ("cashbackDiscountSum", "cashbackDiscount", "sales_minus_returns"),
+    (
+        "cashbackCommissionChangeSum",
+        "cashbackCommissionChange",
+        "sales_minus_returns",
+    ),
+)
+BANK_PAYMENT_COMPONENTS = (
+    "deliveryServiceSum",
+    "paidStorageSum",
+    "paidAcceptanceSum",
+    "penaltySum",
+    "deductionSum",
+    "additionalPaymentSum",
+    "cashbackAmountSum",
+    "cashbackCommissionChangeSum",
+    "paymentSchedule",
+)
+
 
 class WildberriesSchemaError(ValueError):
-    """JSON не похож на ответ детализации финансового API Wildberries."""
+    """JSON не похож на ответ или пакет финансовой сверки WB."""
 
 
 def _text(value: Any) -> str:
     if value is None:
         return ""
     return str(value).strip()
+
+
+def _identifier(value: Any) -> str:
+    if isinstance(value, bool) or not isinstance(value, (str, int)):
+        return ""
+    text = str(value).strip()
+    return text if text.isdigit() else ""
 
 
 def _money(record: dict[str, Any], field: str) -> tuple[Decimal | None, bool]:
@@ -76,9 +113,7 @@ def _priority(flags: set[str], context: str) -> str:
     return "low"
 
 
-def analyze_wildberries_payload(payload: Any) -> dict[str, Any]:
-    """Проверить массив JSON-записей WB API и вернуть безопасную сводку."""
-
+def _validate_detail_rows(payload: Any) -> list[dict[str, Any]]:
     if not isinstance(payload, list):
         raise WildberriesSchemaError(
             "Ожидается JSON-массив строк из метода WB API «Детализация отчёта реализации»."
@@ -99,13 +134,17 @@ def analyze_wildberries_payload(payload: Any) -> dict[str, Any]:
                 f"У записи {index} нет распознаваемых полей детализации WB."
             )
         records.append(row)
+    return records
 
-    seen_rrd_ids: set[str] = set()
+
+def _analyze_detail_rows(records: list[dict[str, Any]]) -> dict[str, Any]:
+    seen_keys: set[tuple[str, str]] = set()
     items: list[dict[str, Any]] = []
     candidate_total = Decimal("0")
 
     for index, record in enumerate(records, start=1):
-        rrd_id = _text(record.get("rrdId"))
+        rrd_id = _identifier(record.get("rrdId"))
+        report_id = _identifier(record.get("reportId"))
         nm_id = _text(record.get("nmId"))
         currency = _text(record.get("currency"))
         bonus_type = _text(record.get("bonusTypeName"))
@@ -150,15 +189,17 @@ def analyze_wildberries_payload(payload: Any) -> dict[str, Any]:
                 + ". Само название не доказывает ошибку."
             )
 
-        duplicate_rrd_id = bool(rrd_id and rrd_id in seen_rrd_ids)
+        duplicate_key = (report_id, rrd_id)
+        duplicate_rrd_id = bool(rrd_id and duplicate_key in seen_keys)
         if duplicate_rrd_id:
             flags.add("wb_duplicate_rrd_id")
+            key_label = f"reportId={report_id}, rrdId={rrd_id}" if report_id else f"rrdId={rrd_id}"
             reasons.append(
-                f"Идентификатор строки rrdId={rrd_id} уже встречался в этом файле. "
-                "Проверьте, не склеены ли страницы выгрузки с повтором."
+                f"Ключ строки ({key_label}) уже встречался в этом файле. "
+                "Проверьте повтор страницы или объединение выгрузок."
             )
         elif rrd_id:
-            seen_rrd_ids.add(rrd_id)
+            seen_keys.add(duplicate_key)
 
         if not flags:
             continue
@@ -203,3 +244,431 @@ def analyze_wildberries_payload(payload: Any) -> dict[str, Any]:
             "не помечаются автоматически без проверки тарифа и условий."
         ),
     }
+
+
+def _parse_date(value: Any, field: str) -> date:
+    text = _text(value)
+    try:
+        return date.fromisoformat(text[:10])
+    except ValueError as exc:
+        raise WildberriesSchemaError(
+            f"В пакете сверки поле {field} должно содержать дату YYYY-MM-DD."
+        ) from exc
+
+
+def _decimal(value: Any) -> Decimal | None:
+    if value is None or _text(value) == "":
+        return None
+    return parse_amount(value)
+
+
+def _number(value: Decimal | None) -> float | None:
+    return float(value) if value is not None else None
+
+
+def _check_total(
+    summary: dict[str, Any],
+    rows: list[dict[str, Any]],
+    summary_field: str,
+    detail_field: str,
+    mode: str,
+) -> dict[str, Any]:
+    expected = _decimal(summary.get(summary_field))
+    if expected is None:
+        return {
+            "field": summary_field,
+            "detail_field": detail_field,
+            "status": "not_checked",
+            "expected": None,
+            "actual": None,
+            "difference": None,
+            "message": "В сводке нет числового значения для сравнения.",
+        }
+
+    if any(detail_field not in row for row in rows):
+        return {
+            "field": summary_field,
+            "detail_field": detail_field,
+            "status": "not_checked",
+            "expected": _number(expected),
+            "actual": None,
+            "difference": None,
+            "message": f"В детализации отсутствует поле {detail_field}; проверьте параметр fields.",
+        }
+
+    actual = Decimal("0")
+    for row in rows:
+        parsed = _decimal(row.get(detail_field))
+        if parsed is None:
+            return {
+                "field": summary_field,
+                "detail_field": detail_field,
+                "status": "not_checked",
+                "expected": _number(expected),
+                "actual": None,
+                "difference": None,
+                "message": f"Поле {detail_field} содержит пустое или нечитаемое значение.",
+            }
+
+        if mode == "sales_minus_returns":
+            document_type = _text(row.get("docTypeName")).casefold()
+            if document_type == "продажа":
+                actual += abs(parsed)
+            elif document_type == "возврат":
+                actual -= abs(parsed)
+            elif parsed != 0:
+                return {
+                    "field": summary_field,
+                    "detail_field": detail_field,
+                    "status": "not_checked",
+                    "expected": _number(expected),
+                    "actual": None,
+                    "difference": None,
+                    "message": (
+                        f"Для ненулевого {detail_field} встретился тип документа "
+                        "кроме «Продажа» и «Возврат»."
+                    ),
+                }
+        else:
+            actual += parsed
+
+    difference = actual - expected
+    matched = abs(difference) <= MONEY_TOLERANCE
+    return {
+        "field": summary_field,
+        "detail_field": detail_field,
+        "status": "match" if matched else "mismatch",
+        "expected": _number(expected),
+        "actual": _number(actual),
+        "difference": _number(difference),
+        "message": (
+            "Суммы совпадают в пределах 0,01."
+            if matched
+            else "Сумма детализации отличается от контрольной суммы сводки."
+        ),
+    }
+
+
+def _check_bank_payment(summary: dict[str, Any]) -> dict[str, Any]:
+    expected = _decimal(summary.get("bankPaymentSum"))
+    if expected is None:
+        return {
+            "field": "bankPaymentSum",
+            "status": "not_checked",
+            "expected": None,
+            "actual": None,
+            "difference": None,
+            "message": "В сводке отсутствует bankPaymentSum.",
+        }
+
+    required_fields = ("forPaySum", *BANK_PAYMENT_COMPONENTS)
+    values: dict[str, Decimal] = {}
+    for field in required_fields:
+        parsed = _decimal(summary.get(field))
+        if parsed is None:
+            return {
+                "field": "bankPaymentSum",
+                "status": "not_checked",
+                "expected": _number(expected),
+                "actual": None,
+                "difference": None,
+                "message": f"Для расчёта bankPaymentSum нет числового поля {field}.",
+            }
+        values[field] = parsed
+
+    calculated = values["forPaySum"] - sum(
+        (values[field] for field in BANK_PAYMENT_COMPONENTS),
+        Decimal("0"),
+    )
+    difference = calculated - expected
+    matched = abs(difference) <= MONEY_TOLERANCE
+    return {
+        "field": "bankPaymentSum",
+        "status": "match" if matched else "mismatch",
+        "expected": _number(expected),
+        "actual": _number(calculated),
+        "difference": _number(difference),
+        "message": (
+            "Формула выплаты сходится в пределах 0,01."
+            if matched
+            else "Расчётная выплата отличается от bankPaymentSum."
+        ),
+    }
+
+
+def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
+    """Проверить пакет деталей, сводки отчётов и метаданных полной выгрузки."""
+
+    if not isinstance(payload, dict) or payload.get("format") != RECONCILIATION_FORMAT:
+        raise WildberriesSchemaError(
+            "Для полной сверки нужен пакет формата "
+            f"{RECONCILIATION_FORMAT!r}."
+        )
+
+    export = payload.get("export")
+    reports_raw = payload.get("reports")
+    details_raw = payload.get("details")
+    if not isinstance(export, dict):
+        raise WildberriesSchemaError("В пакете сверки отсутствует объект export.")
+    if not isinstance(reports_raw, list) or not reports_raw:
+        raise WildberriesSchemaError("В пакете сверки должен быть непустой массив reports.")
+    if len(reports_raw) > MAX_WB_RECORDS:
+        raise WildberriesSchemaError(f"В reports больше {MAX_WB_RECORDS} отчётов.")
+    details = _validate_detail_rows(details_raw)
+
+    date_from = _parse_date(export.get("date_from"), "export.date_from")
+    date_to = _parse_date(export.get("date_to"), "export.date_to")
+    if date_from > date_to:
+        raise WildberriesSchemaError("export.date_from не может быть позже export.date_to.")
+    period = _text(export.get("period"))
+    if period not in {"weekly", "daily"}:
+        raise WildberriesSchemaError("export.period должен быть weekly или daily.")
+
+    reports: list[dict[str, Any]] = []
+    summary_by_key: dict[tuple[str, str], dict[str, Any]] = {}
+    for index, report in enumerate(reports_raw, start=1):
+        if not isinstance(report, dict):
+            raise WildberriesSchemaError(f"Элемент reports[{index - 1}] должен быть объектом.")
+        report_id = _identifier(report.get("reportId"))
+        currency = _text(report.get("currency"))
+        if not report_id or not currency:
+            raise WildberriesSchemaError(
+                f"В reports[{index - 1}] обязательны reportId и currency."
+            )
+        report_start = _parse_date(report.get("dateFrom"), f"reports[{index - 1}].dateFrom")
+        report_end = _parse_date(report.get("dateTo"), f"reports[{index - 1}].dateTo")
+        if report_start > report_end:
+            raise WildberriesSchemaError(
+                f"В reports[{index - 1}] дата dateFrom позже dateTo."
+            )
+        key = (report_id, currency)
+        if key in summary_by_key:
+            raise WildberriesSchemaError(
+                f"Сводка содержит повтор reportId={report_id} и currency={currency}."
+            )
+        summary_by_key[key] = report
+        reports.append(
+            {
+                "report_id": report_id,
+                "currency": currency,
+                "date_from": report_start,
+                "date_to": report_end,
+                "summary": report,
+            }
+        )
+
+    # Дедупликация выполняется по паре из документации WB: (reportId, rrdId).
+    unique_details: list[dict[str, Any]] = []
+    seen_rows: dict[tuple[str, str], dict[str, Any]] = {}
+    identical_duplicates = 0
+    conflicting_duplicates: set[tuple[str, str]] = set()
+    for index, row in enumerate(details, start=1):
+        report_id = _identifier(row.get("reportId"))
+        rrd_id = _identifier(row.get("rrdId"))
+        currency = _text(row.get("currency"))
+        if not report_id or not rrd_id or not currency:
+            raise WildberriesSchemaError(
+                f"В details[{index - 1}] обязательны числовые/string ID reportId, rrdId и currency."
+            )
+        key = (report_id, rrd_id)
+        previous = seen_rows.get(key)
+        if previous is None:
+            seen_rows[key] = row
+            unique_details.append(row)
+        elif previous == row:
+            identical_duplicates += 1
+        else:
+            conflicting_duplicates.add(key)
+
+    detail_groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    detail_report_ids: set[str] = set()
+    currency_mismatches: set[tuple[str, str]] = set()
+    for row in unique_details:
+        report_id = _identifier(row.get("reportId"))
+        currency = _text(row.get("currency"))
+        key = (report_id, currency)
+        detail_groups.setdefault(key, []).append(row)
+        detail_report_ids.add(report_id)
+        if key not in summary_by_key and any(k[0] == report_id for k in summary_by_key):
+            currency_mismatches.add(key)
+
+    missing_groups = sorted(set(summary_by_key) - set(detail_groups))
+    unexpected_groups = sorted(set(detail_groups) - set(summary_by_key))
+    missing_report_ids = sorted({report_id for report_id, _ in missing_groups})
+    unexpected_report_ids = sorted({report_id for report_id, _ in unexpected_groups})
+
+    issues: list[str] = []
+    warnings: list[str] = []
+    detail_status = export.get("details_final_http_status")
+    reports_status = export.get("reports_final_http_status")
+    if detail_status != 204 or isinstance(detail_status, bool):
+        issues.append("Не подтверждён финальный HTTP 204 после выгрузки страниц детализации.")
+    if reports_status != 204 or isinstance(reports_status, bool):
+        issues.append("Не подтверждён финальный HTTP 204 после получения списка отчётов.")
+
+    for report in reports:
+        if date_from > report["date_from"] or date_to < report["date_to"]:
+            issues.append(
+                f"Диапазон выгрузки не покрывает полностью отчёт {report['report_id']}."
+            )
+
+    if missing_groups:
+        issues.append(
+            "В детализации нет строк для одного или нескольких reportId/currency из списка отчётов."
+        )
+    if unexpected_groups:
+        issues.append("В детализации найдены reportId/currency, которых нет в сводке.")
+    if currency_mismatches:
+        issues.append("В детализации есть валюта, отличающаяся от валюты сводки для того же reportId.")
+    if conflicting_duplicates:
+        issues.append("Один и тот же (reportId, rrdId) содержит разные данные; сверка неоднозначна.")
+    if identical_duplicates:
+        warnings.append(
+            f"Найдено {identical_duplicates} точных повторов строк; для сумм оставлен один экземпляр каждого."
+        )
+
+    completeness_ok = not issues
+    integrity = {
+        "status": "complete" if completeness_ok else "incomplete",
+        "details_final_http_status": detail_status,
+        "reports_final_http_status": reports_status,
+        "requested_date_from": date_from.isoformat(),
+        "requested_date_to": date_to.isoformat(),
+        "period": period,
+        "reports_in_summary": len(reports),
+        "details_rows_received": len(details),
+        "details_rows_unique": len(unique_details),
+        "identical_duplicates_removed": identical_duplicates,
+        "conflicting_duplicate_keys": len(conflicting_duplicates),
+        "missing_report_ids": missing_report_ids,
+        "unexpected_report_ids": unexpected_report_ids,
+        "issues": issues,
+        "warnings": warnings,
+        "metadata_note": (
+            "HTTP-статусы и параметры диапазона переданы в локальном пакете пользователем; "
+            "RXB не выполняет запросы к WB и не проверяет эти статусы напрямую."
+        ),
+    }
+
+    report_results: list[dict[str, Any]] = []
+    all_check_statuses: list[str] = []
+    for report in reports:
+        report_id = report["report_id"]
+        currency = report["currency"]
+        key = (report_id, currency)
+        rows = detail_groups.get(key, [])
+        row_conflict = any(conflict[0] == report_id for conflict in conflicting_duplicates)
+
+        checks: list[dict[str, Any]] = []
+        if rows and not row_conflict:
+            for summary_field, detail_field, mode in DETAIL_SUM_CHECKS:
+                checks.append(
+                    _check_total(
+                        report["summary"],
+                        rows,
+                        summary_field,
+                        detail_field,
+                        mode,
+                    )
+                )
+        else:
+            for summary_field, detail_field, _mode in DETAIL_SUM_CHECKS:
+                checks.append(
+                    {
+                        "field": summary_field,
+                        "detail_field": detail_field,
+                        "status": "not_checked",
+                        "expected": _number(_decimal(report["summary"].get(summary_field))),
+                        "actual": None,
+                        "difference": None,
+                        "message": (
+                            "Нет строк детализации для этого отчёта."
+                            if not rows
+                            else "Есть конфликтующие повторы строк; сначала устраните неоднозначность."
+                        ),
+                    }
+                )
+
+        if row_conflict or not rows:
+            bank_check = {
+                "field": "bankPaymentSum",
+                "status": "not_checked",
+                "expected": _number(_decimal(report["summary"].get("bankPaymentSum"))),
+                "actual": None,
+                "difference": None,
+                "message": (
+                    "Нет строк детализации для этого отчёта."
+                    if not rows
+                    else "Есть конфликтующие повторы строк; сначала устраните неоднозначность."
+                ),
+            }
+        else:
+            bank_check = _check_bank_payment(report["summary"])
+        checks.append(bank_check)
+        all_check_statuses.extend(check["status"] for check in checks)
+
+        if any(check["status"] == "mismatch" for check in checks):
+            report_status = "mismatch"
+        elif checks and all(check["status"] == "match" for check in checks):
+            report_status = "matched"
+        else:
+            report_status = "partial"
+
+        report_results.append(
+            {
+                "report_id": report_id,
+                "currency": currency,
+                "report_type": report["summary"].get("reportType"),
+                "date_from": report["date_from"].isoformat(),
+                "date_to": report["date_to"].isoformat(),
+                "rows_count": len(rows),
+                "status": report_status,
+                "checks": checks,
+                "retail_amount_sum": _number(_decimal(report["summary"].get("retailAmountSum"))),
+                "retail_amount_status": "not_checked",
+            }
+        )
+
+    if not completeness_ok:
+        overall_reconciliation_status = "not_ready"
+    elif "mismatch" in all_check_statuses:
+        overall_reconciliation_status = "mismatch"
+    elif all(status == "match" for status in all_check_statuses):
+        overall_reconciliation_status = "matched"
+    else:
+        overall_reconciliation_status = "partial"
+
+    result = _analyze_detail_rows(details)
+    result["integrity"] = integrity
+    result["reconciliation"] = {
+        "status": overall_reconciliation_status,
+        "tolerance": float(MONEY_TOLERANCE),
+        "reports": report_results,
+        "notice": (
+            "Сверка выполнена по документированным формулам WB и группировке reportId/currency. "
+            "Она проверяет согласованность загруженных данных, но сама по себе не доказывает ошибку WB."
+        ),
+    }
+    return result
+
+
+def analyze_wildberries_payload(payload: Any) -> dict[str, Any]:
+    """Проверить JSON-массив детализации или пакет полной сверки RXB."""
+
+    if isinstance(payload, dict):
+        return analyze_wildberries_package(payload)
+    records = _validate_detail_rows(payload)
+    result = _analyze_detail_rows(records)
+    result["integrity"] = {
+        "status": "not_verified",
+        "issues": [
+            "Загружен только массив детализации без списка сводных отчётов и метаданных пагинации."
+        ],
+        "warnings": [],
+    }
+    result["reconciliation"] = {
+        "status": "not_checked",
+        "reports": [],
+        "notice": "Для полной сверки загрузите пакет RXB с детализацией, сводкой и HTTP-статусами.",
+    }
+    return result
