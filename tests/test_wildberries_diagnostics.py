@@ -10,11 +10,7 @@ from rxb.wildberries_diagnostics import (
     safe_diagnostics_exit_code,
 )
 
-FIXTURE = (
-    Path(__file__).parent
-    / "fixtures"
-    / "wildberries_reconciliation_package.json"
-)
+FIXTURE = Path(__file__).parent / "fixtures" / "wildberries_reconciliation_package.json"
 
 
 def _load_package() -> dict:

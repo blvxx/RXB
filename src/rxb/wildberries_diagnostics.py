@@ -25,9 +25,7 @@ def build_safe_diagnostics(payload: Any) -> dict[str, int | str | bool]:
     """Вернуть только агрегаты, пригодные для передачи без исходного пакета."""
 
     if not isinstance(payload, dict) or payload.get("format") != RECONCILIATION_FORMAT:
-        raise WildberriesSchemaError(
-            "Для диагностики нужен полный пакет финансовой сверки RXB."
-        )
+        raise WildberriesSchemaError("Для диагностики нужен полный пакет финансовой сверки RXB.")
 
     result = analyze_wildberries_payload(payload)
     integrity = result["integrity"]
@@ -62,15 +60,11 @@ def build_safe_diagnostics(payload: Any) -> dict[str, int | str | bool]:
         "quantity_rows_not_checked": sum(
             1 for report in reports if report.get("quantity_two_rows_status") != "checked"
         ),
-        "identical_duplicates_removed": _as_int(
-            integrity.get("identical_duplicates_removed")
-        ),
+        "identical_duplicates_removed": _as_int(integrity.get("identical_duplicates_removed")),
         "conflicting_duplicate_keys": _as_int(
             integrity_diagnostics.get("conflicting_duplicate_keys_count")
         ),
-        "missing_detail_groups": _as_int(
-            integrity_diagnostics.get("missing_detail_groups_count")
-        ),
+        "missing_detail_groups": _as_int(integrity_diagnostics.get("missing_detail_groups_count")),
         "unexpected_detail_groups": _as_int(
             integrity_diagnostics.get("unexpected_detail_groups_count")
         ),
@@ -156,10 +150,7 @@ def format_safe_diagnostics(summary: dict[str, int | str | bool]) -> str:
         f"  неожиданные группы — {number('unexpected_detail_groups')}",
         f"  несовпадение валютных групп — {number('currency_mismatch_groups')}",
         f"  отчёты вне диапазона выгрузки — {number('uncovered_reports')}",
-        (
-            "Предупреждений: "
-            f"{number('warnings_count')}; проблем: {number('issues_count')}."
-        ),
+        (f"Предупреждений: {number('warnings_count')}; проблем: {number('issues_count')}."),
         (
             "retailAmountSum: не проверяется автоматически "
             f"({number('retail_amount_sum_not_checked')} отч.)."
