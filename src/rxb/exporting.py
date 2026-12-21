@@ -131,7 +131,7 @@ def _summary_sheet(workbook: Workbook, report: dict[str, Any]) -> None:
         cell = sheet.cell(row=row_index, column=2)
         if isinstance(value, (int, float)) and not isinstance(value, bool):
             cell.value = value
-            cell.number_format = '#,##0.00;[Red]-#,##0.00'
+            cell.number_format = "#,##0.00;[Red]-#,##0.00"
         else:
             _text(cell, value)
         cell.alignment = Alignment(vertical="top", wrap_text=True)
@@ -164,9 +164,7 @@ def _summary_sheet(workbook: Workbook, report: dict[str, Any]) -> None:
         row_index += 1
         for entry in entries:
             _text(sheet.cell(row=row_index, column=1), entry)
-            sheet.merge_cells(
-                start_row=row_index, start_column=1, end_row=row_index, end_column=4
-            )
+            sheet.merge_cells(start_row=row_index, start_column=1, end_row=row_index, end_column=4)
             row_index += 1
 
     sheet.column_dimensions["A"].width = 38
@@ -223,7 +221,7 @@ def _candidates_sheet(workbook: Workbook, report: dict[str, Any]) -> None:
             _text(sheet.cell(row=row, column=column), value)
         _text(sheet.cell(row=row, column=8), "; ".join(item.get("flags") or []))
         _text(sheet.cell(row=row, column=9), "\n".join(item.get("reasons") or []))
-        sheet.cell(row=row, column=5).number_format = '#,##0.00;[Red]-#,##0.00'
+        sheet.cell(row=row, column=5).number_format = "#,##0.00;[Red]-#,##0.00"
 
     if not items:
         _text(sheet.cell(row=2, column=1), "Совпадений с текущими правилами нет.")
@@ -260,9 +258,7 @@ def _reconciliation_sheet(workbook: Workbook, report: dict[str, Any]) -> None:
     report_entries = reconciliation.get("reports") or []
     for report_entry in report_entries:
         period = " — ".join(
-            value
-            for value in (report_entry.get("date_from"), report_entry.get("date_to"))
-            if value
+            value for value in (report_entry.get("date_from"), report_entry.get("date_to")) if value
         )
         checks = report_entry.get("checks") or []
         if not checks:
@@ -294,7 +290,7 @@ def _reconciliation_sheet(workbook: Workbook, report: dict[str, Any]) -> None:
             ):
                 _text(sheet.cell(row=row, column=column), value)
             for column in (7, 8, 9):
-                sheet.cell(row=row, column=column).number_format = '#,##0.00;[Red]-#,##0.00'
+                sheet.cell(row=row, column=column).number_format = "#,##0.00;[Red]-#,##0.00"
 
     if not report_entries:
         _text(
