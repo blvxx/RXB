@@ -140,7 +140,7 @@ def _validate_detail_rows(payload: Any) -> list[dict[str, Any]]:
 def _analyze_detail_rows(records: list[dict[str, Any]]) -> dict[str, Any]:
     seen_keys: set[tuple[str, str]] = set()
     items: list[dict[str, Any]] = []
-    candidate_total = Decimal("0")
+    candidate_totals_by_currency: dict[str, Decimal] = {}
 
     for index, record in enumerate(records, start=1):
         rrd_id = _identifier(record.get("rrdId"))
@@ -206,7 +206,10 @@ def _analyze_detail_rows(records: list[dict[str, Any]]) -> dict[str, Any]:
 
         amount = sum(components.values(), Decimal("0"))
         if not duplicate_rrd_id:
-            candidate_total += amount
+            currency_key = currency or "Валюта не указана"
+            candidate_totals_by_currency[currency_key] = (
+                candidate_totals_by_currency.get(currency_key, Decimal("0")) + amount
+            )
 
         description_parts = [
             value for value in (seller_operation, bonus_type, document_type) if value
@@ -235,7 +238,14 @@ def _analyze_detail_rows(records: list[dict[str, Any]]) -> dict[str, Any]:
         "rules_version": "wb-finance-" + WB_ADAPTER_VERSION,
         "rows_total": len(records),
         "candidate_rows": len(items),
-        "candidate_amount_total": float(candidate_total),
+        "candidate_amount_total": (
+            float(next(iter(candidate_totals_by_currency.values())))
+            if len(candidate_totals_by_currency) <= 1
+            else None
+        ),
+        "candidate_amount_totals_by_currency": {
+            currency: float(amount) for currency, amount in sorted(candidate_totals_by_currency.items())
+        },
         "items": items,
         "notice": (
             "Адаптер читает документированные поля финансовой детализации WB. "
