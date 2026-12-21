@@ -243,7 +243,6 @@ def test_reconciliation_detects_missing_report_details() -> None:
 
 
 
-
 def test_reconciliation_identifies_unexpected_report_and_currency_group() -> None:
     package = _load_reconciliation_package()
     package["details"].append(
@@ -264,10 +263,7 @@ def test_reconciliation_identifies_unexpected_report_and_currency_group() -> Non
     assert diagnostics["unexpected_detail_groups_sample"] == [
         {"report_id": "900002", "currency": "KZT"}
     ]
-    assert any(
-        "reportId=900002, валюта=KZT" in issue
-        for issue in result["integrity"]["issues"]
-    )
+    assert any("reportId=900002, валюта=KZT" in issue for issue in result["integrity"]["issues"])
 
 
 def test_reconciliation_reports_uncovered_report_id_and_date_range() -> None:
@@ -281,8 +277,7 @@ def test_reconciliation_reports_uncovered_report_id_and_date_range() -> None:
     assert diagnostics["uncovered_reports_count"] == 1
     assert diagnostics["uncovered_report_ids_sample"] == ["700001"]
     assert any(
-        "отчёт 700001 (2026-03-16 — 2026-03-22)" in issue
-        for issue in result["integrity"]["issues"]
+        "отчёт 700001 (2026-03-16 — 2026-03-22)" in issue for issue in result["integrity"]["issues"]
     )
 
 
