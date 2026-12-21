@@ -71,8 +71,8 @@ def test_xlsx_export_contains_summary_candidates_and_reconciliation() -> None:
     assert summary["A3"].value == "Исходный файл"
     assert summary["B3"].value == "seller-report.csv"
     assert summary["A4"].value == "Версия правил RXB"
-    assert summary["A7"].value == "Кандидатов на ручную проверку"
-    assert summary["B7"].value == 1
+    assert summary["A6"].value == "Кандидатов на ручную проверку"
+    assert summary["B6"].value == 1
 
     candidates = workbook["Строки для проверки"]
     assert candidates["A2"].value == "8"
