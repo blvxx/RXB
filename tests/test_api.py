@@ -182,3 +182,49 @@ def test_upload_wildberries_reconciliation_package_returns_integrity_and_totals(
     assert body["integrity"]["status"] == "complete"
     assert body["reconciliation"]["status"] == "matched"
     assert body["reconciliation"]["reports"][0]["report_id"] == "700001"
+
+
+def test_export_xlsx_returns_downloadable_review_workbook() -> None:
+    content = (
+        "Дата;Тип операции;Описание;Сумма;Номер заказа\n"
+        "2026-12-01;Штраф;Штраф за упаковку;-5200;ORD-1\n"
+    ).encode()
+
+    response = client.post(
+        "/api/export/xlsx",
+        params={"filename": "sample.csv"},
+        content=content,
+        headers={"content-type": "text/csv"},
+    )
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith(
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+    assert response.headers["content-disposition"] == 'attachment; filename="rxb-analysis.xlsx"'
+
+    workbook = load_workbook(BytesIO(response.content))
+    assert workbook.sheetnames == ["Итоги", "Строки для проверки", "Сверка WB"]
+    assert workbook["Строки для проверки"]["C2"].value == "Штраф · Штраф за упаковку"
+
+
+def test_export_xlsx_uses_same_file_validation_as_analyze_endpoint() -> None:
+    response = client.post(
+        "/api/export/xlsx",
+        params={"filename": "wrong.json"},
+        content=json.dumps({"data": []}).encode(),
+        headers={"content-type": "application/json"},
+    )
+
+    assert response.status_code == 422
+
+
+def test_export_xlsx_rejects_oversized_body(monkeypatch) -> None:
+    monkeypatch.setattr("rxb.main.MAX_UPLOAD_BYTES", 10)
+    response = client.post(
+        "/api/export/xlsx",
+        params={"filename": "large.csv"},
+        content=b"12345678901",
+    )
+
+    assert response.status_code == 413
