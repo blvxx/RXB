@@ -94,7 +94,14 @@ def test_package_builder_rejects_empty_report_list_and_invalid_period() -> None:
 
     with pytest.raises(WildberriesPackageError, match="period"):
         build_reconciliation_package(
-            [[{"reportId": 1, "dateFrom": "2026-03-16", "dateTo": "2026-03-22", "currency": "RUB"}]],
+            [
+                {
+                    "reportId": 1,
+                    "dateFrom": "2026-03-16",
+                    "dateTo": "2026-03-22",
+                    "currency": "RUB",
+                }
+            ],
             [[]],
             date_from="2026-03-16",
             date_to="2026-03-22",
