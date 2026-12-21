@@ -1,0 +1,44 @@
+[
+  {
+    "rrdId": 901001,
+    "reportId": 70001,
+    "rrDate": "2026-12-01",
+    "docTypeName": "Продажа",
+    "sellerOperName": "Продажа",
+    "nmId": 1234567,
+    "vendorCode": "RXB-DEMO-01",
+    "retailAmount": "2490.00",
+    "forPay": "1890.00",
+    "deliveryService": "0",
+    "acquiringFee": "48.00",
+    "penalty": "0",
+    "deduction": "0",
+    "currency": "RUB"
+  },
+  {
+    "rrdId": 901002,
+    "reportId": 70001,
+    "rrDate": "2026-12-02",
+    "docTypeName": "Продажа",
+    "sellerOperName": "Удержание",
+    "bonusTypeName": "Штраф МП. Тестовый пример",
+    "nmId": 1234568,
+    "vendorCode": "RXB-DEMO-02",
+    "penalty": "231.35",
+    "deduction": "0",
+    "currency": "RUB"
+  },
+  {
+    "rrdId": 901003,
+    "reportId": 70001,
+    "rrDate": "2026-12-03",
+    "docTypeName": "Удержание",
+    "sellerOperName": "Удержание",
+    "bonusTypeName": "Тестовая корректировка",
+    "nmId": 1234569,
+    "vendorCode": "RXB-DEMO-03",
+    "penalty": "0",
+    "deduction": "6354.00",
+    "currency": "RUB"
+  }
+]
