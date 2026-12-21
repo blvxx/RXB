@@ -1,0 +1,76 @@
+{
+  "format": "rxb.wildberries.reconciliation.v1",
+  "export": {
+    "date_from": "2026-03-16",
+    "date_to": "2026-03-22",
+    "period": "weekly",
+    "reports_final_http_status": 204,
+    "details_final_http_status": 204
+  },
+  "reports": [
+    {
+      "reportId": 700001,
+      "dateFrom": "2026-03-16",
+      "dateTo": "2026-03-22",
+      "reportType": 1,
+      "currency": "RUB",
+      "retailAmountSum": "500.00",
+      "forPaySum": "320.00",
+      "deliveryServiceSum": "35.00",
+      "paidStorageSum": "12.29",
+      "paidAcceptanceSum": "5.00",
+      "penaltySum": "2.35",
+      "deductionSum": "6.54",
+      "additionalPaymentSum": "-1.00",
+      "cashbackAmountSum": "6.00",
+      "cashbackDiscountSum": "3.00",
+      "cashbackCommissionChangeSum": "1.00",
+      "paymentSchedule": "3.00",
+      "bankPaymentSum": "249.82"
+    }
+  ],
+  "details": [
+    {
+      "reportId": 700001,
+      "rrdId": 990101,
+      "rrDate": "2026-03-18",
+      "currency": "RUB",
+      "docTypeName": "Продажа",
+      "sellerOperName": "Продажа",
+      "bonusTypeName": "Штраф МП — синтетическая операция",
+      "nmId": 990101,
+      "retailAmount": "600.00",
+      "forPay": "376.99",
+      "deliveryService": "35.00",
+      "paidStorage": "12.29",
+      "paidAcceptance": "5.00",
+      "penalty": "2.35",
+      "deduction": "6.54",
+      "additionalPayment": "-1.00",
+      "cashbackAmount": "8.00",
+      "cashbackDiscount": "4.00",
+      "cashbackCommissionChange": "1.50"
+    },
+    {
+      "reportId": 700001,
+      "rrdId": 990102,
+      "rrDate": "2026-03-20",
+      "currency": "RUB",
+      "docTypeName": "Возврат",
+      "sellerOperName": "Возврат",
+      "bonusTypeName": "",
+      "nmId": 990101,
+      "retailAmount": "100.00",
+      "forPay": "56.99",
+      "deliveryService": "0.00",
+      "paidStorage": "0.00",
+      "paidAcceptance": "0.00",
+      "penalty": "0.00",
+      "deduction": "0.00",
+      "additionalPayment": "0.00",
+      "cashbackAmount": "2.00",
+      "cashbackDiscount": "1.00",
+      "cashbackCommissionChange": "0.50"
+    }
+  ]
+}
