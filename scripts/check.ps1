@@ -23,7 +23,7 @@ foreach ($check in $checks) {
 }
 
 Write-Host "== Dependency audit ==" -ForegroundColor Cyan
-& (Join-Path (Get-Location) ".venv\Scripts\pip-audit.exe")
+& (Join-Path (Get-Location) ".venv\Scripts\pip-audit.exe") --skip-editable
 if ($LASTEXITCODE -ne 0) {
     throw "Проверка уязвимостей зависимостей завершилась с ошибкой."
 }

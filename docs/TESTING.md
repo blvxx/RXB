@@ -7,7 +7,7 @@ python scripts/doctor.py
 ruff check src tests
 ruff format --check src tests
 pytest
-pip-audit
+pip-audit --skip-editable
 ~~~
 
 Windows: scripts/check.ps1. macOS/Linux: bash scripts/check.sh.

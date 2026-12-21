@@ -40,7 +40,7 @@ bash scripts/setup.sh
 - ruff format src tests — автоформатирование.
 - ruff format --check src tests — только проверка форматирования.
 - pytest — тесты.
-- pip-audit — поиск опубликованных уязвимостей в зависимостях.
+- pip-audit --skip-editable — поиск опубликованных уязвимостей в зависимостях окружения.
 - pre-commit run --all-files — все hooks.
 
 CI — дополнительный барьер, а не замена чтению diff и ручной проверке логики.
