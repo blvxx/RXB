@@ -68,6 +68,10 @@ pip-audit --skip-editable
 
 Пошаговая первая проверка выгрузки и сверки в кабинете: [docs/REAL_DATA_VALIDATION.md](docs/REAL_DATA_VALIDATION.md).
 
+Регламент ручной проверки: [docs/REVIEW_PROTOCOL.md](docs/REVIEW_PROTOCOL.md).  
+Подготовка и проведение пилота: [docs/PILOT_OPERATIONS.md](docs/PILOT_OPERATIONS.md).  
+Шаблоны клиентского отчёта и учёта пилотов: [templates/](templates/README.md).
+
 ### Получить реальную выгрузку WB (Windows)
 
 После установки RXB из корня проекта запустите:
