@@ -101,8 +101,6 @@ def test_malformed_money_value_is_flagged_instead_of_silently_ignored() -> None:
 
 
 @pytest.mark.parametrize("payload", [{}, {"data": []}, "not-json-array", [1]])
-
-
 def test_invalid_api_shape_is_rejected(payload) -> None:
     with pytest.raises(WildberriesSchemaError):
         analyze_wildberries_payload(payload)
