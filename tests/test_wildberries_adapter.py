@@ -272,3 +272,15 @@ def test_reconciliation_rejects_malformed_package_metadata() -> None:
 
     with pytest.raises(WildberriesSchemaError):
         analyze_wildberries_payload(package)
+
+
+
+def test_reconciliation_marks_quantity_two_count_unchecked_if_any_quantity_is_missing() -> None:
+    package = _load_reconciliation_package()
+    del package["details"][1]["quantity"]
+
+    result = analyze_wildberries_payload(package)
+
+    report = result["reconciliation"]["reports"][0]
+    assert report["quantity_two_rows_status"] == "not_checked"
+    assert report["quantity_two_rows_count"] is None
