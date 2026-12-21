@@ -514,20 +514,56 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
     if type(reports_status) is not int or reports_status != 204:
         issues.append("Не подтверждён финальный HTTP 204 после получения списка отчётов.")
 
-    for report in reports:
-        if date_from > report["date_from"] or date_to < report["date_to"]:
-            issues.append(f"Диапазон выгрузки не покрывает полностью отчёт {report['report_id']}.")
+    uncovered_reports = [
+        report
+        for report in reports
+        if date_from > report["date_from"] or date_to < report["date_to"]
+    ]
+    for report in uncovered_reports:
+        issues.append(
+            f"Диапазон {date_from.isoformat()} — {date_to.isoformat()} "
+            f"не покрывает отчёт {report['report_id']} "
+            f"({report['date_from'].isoformat()} — {report['date_to'].isoformat()})."
+        )
+
+    def _group_sample(groups: list[tuple[str, str]], limit: int = 5) -> str:
+        sample = [
+            f"reportId={report_id}, валюта={currency}"
+            for report_id, currency in groups[:limit]
+        ]
+        suffix = f"; ещё групп: {len(groups) - limit}" if len(groups) > limit else ""
+        return "; ".join(sample) + suffix
+
+    def _duplicate_sample(keys: set[tuple[str, str]], limit: int = 5) -> str:
+        ordered = sorted(keys)
+        sample = [
+            f"reportId={report_id}, rrdId={rrd_id}"
+            for report_id, rrd_id in ordered[:limit]
+        ]
+        suffix = f"; ещё пар: {len(ordered) - limit}" if len(ordered) > limit else ""
+        return "; ".join(sample) + suffix
 
     if missing_groups:
         issues.append(
-            "В детализации нет строк для одного или нескольких reportId/currency из списка отчётов."
+            f"Нет строк детализации для {len(missing_groups)} групп сводки: "
+            f"{_group_sample(missing_groups)}."
         )
     if unexpected_groups:
-        issues.append("В детализации найдены reportId/currency, которых нет в сводке.")
+        issues.append(
+            f"В детализации найдено {len(unexpected_groups)} групп, которых нет в сводке: "
+            f"{_group_sample(unexpected_groups)}."
+        )
     if currency_mismatches:
-        issues.append("Для одного reportId не совпадает валюта сводки и детализации.")
+        mismatch_groups = sorted(currency_mismatches)
+        issues.append(
+            f"Для {len(mismatch_groups)} групп reportId не совпадает валюта сводки и детализации: "
+            f"{_group_sample(mismatch_groups)}."
+        )
     if conflicting_duplicates:
-        issues.append("Повтор (reportId, rrdId) содержит разные данные; сверка неоднозначна.")
+        issues.append(
+            f"Найдено {len(conflicting_duplicates)} конфликтующих пар (reportId, rrdId): "
+            f"{_duplicate_sample(conflicting_duplicates)}. Сверка неоднозначна."
+        )
     if identical_duplicates:
         warnings.append(
             f"Найдено {identical_duplicates} точных повторов строк; "
@@ -551,6 +587,28 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
         "conflicting_duplicate_keys": len(conflicting_duplicates),
         "missing_report_ids": missing_report_ids,
         "unexpected_report_ids": unexpected_report_ids,
+        "diagnostics": {
+            "missing_detail_groups_count": len(missing_groups),
+            "missing_detail_groups_sample": [
+                {"report_id": report_id, "currency": currency}
+                for report_id, currency in missing_groups[:20]
+            ],
+            "unexpected_detail_groups_count": len(unexpected_groups),
+            "unexpected_detail_groups_sample": [
+                {"report_id": report_id, "currency": currency}
+                for report_id, currency in unexpected_groups[:20]
+            ],
+            "currency_mismatch_groups_count": len(currency_mismatches),
+            "conflicting_duplicate_keys_count": len(conflicting_duplicates),
+            "conflicting_duplicate_keys_sample": [
+                {"report_id": report_id, "rrd_id": rrd_id}
+                for report_id, rrd_id in sorted(conflicting_duplicates)[:20]
+            ],
+            "uncovered_reports_count": len(uncovered_reports),
+            "uncovered_report_ids_sample": [
+                report["report_id"] for report in uncovered_reports[:20]
+            ],
+        },
         "issues": issues,
         "warnings": warnings,
         "metadata_note": (
