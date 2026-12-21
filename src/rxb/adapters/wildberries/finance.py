@@ -508,9 +508,7 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
 
     for report in reports:
         if date_from > report["date_from"] or date_to < report["date_to"]:
-            issues.append(
-                f"Диапазон выгрузки не покрывает полностью отчёт {report['report_id']}."
-            )
+            issues.append(f"Диапазон выгрузки не покрывает полностью отчёт {report['report_id']}.")
 
     if missing_groups:
         issues.append(
@@ -519,10 +517,7 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
     if unexpected_groups:
         issues.append("В детализации найдены reportId/currency, которых нет в сводке.")
     if currency_mismatches:
-        issues.append(
-            "В детализации есть валюта, отличающаяся от валюты сводки "
-            "для того же reportId."
-        )
+        issues.append("В детализации есть валюта, отличающаяся от валюты сводки для того же reportId.")
     if conflicting_duplicates:
         issues.append(
             "Один и тот же (reportId, rrdId) содержит разные данные; "
