@@ -401,8 +401,7 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
 
     if not isinstance(payload, dict) or payload.get("format") != RECONCILIATION_FORMAT:
         raise WildberriesSchemaError(
-            "Для полной сверки нужен пакет формата "
-            f"{RECONCILIATION_FORMAT!r}."
+            f"Для полной сверки нужен пакет формата {RECONCILIATION_FORMAT!r}."
         )
 
     export = payload.get("export")
@@ -432,15 +431,11 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
         report_id = _identifier(report.get("reportId"))
         currency = _text(report.get("currency"))
         if not report_id or not currency:
-            raise WildberriesSchemaError(
-                f"В reports[{index - 1}] обязательны reportId и currency."
-            )
+            raise WildberriesSchemaError(f"В reports[{index - 1}] обязательны reportId и currency.")
         report_start = _parse_date(report.get("dateFrom"), f"reports[{index - 1}].dateFrom")
         report_end = _parse_date(report.get("dateTo"), f"reports[{index - 1}].dateTo")
         if report_start > report_end:
-            raise WildberriesSchemaError(
-                f"В reports[{index - 1}] дата dateFrom позже dateTo."
-            )
+            raise WildberriesSchemaError(f"В reports[{index - 1}] дата dateFrom позже dateTo.")
         key = (report_id, currency)
         if key in summary_by_key:
             raise WildberriesSchemaError(
@@ -519,10 +514,7 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
     if currency_mismatches:
         issues.append("Для одного reportId не совпадает валюта сводки и детализации.")
     if conflicting_duplicates:
-        issues.append(
-            "Один и тот же (reportId, rrdId) содержит разные данные; "
-            "сверка неоднозначна."
-        )
+        issues.append("Повтор (reportId, rrdId) содержит разные данные; сверка неоднозначна.")
     if identical_duplicates:
         warnings.append(
             f"Найдено {identical_duplicates} точных повторов строк; "
