@@ -206,6 +206,7 @@ def build_reconciliation_package(
     return {
         "format": RECONCILIATION_FORMAT,
         "export": {
+            "source": "local_api_client",
             "date_from": date_from,
             "date_to": date_to,
             "period": period,
