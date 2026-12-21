@@ -160,7 +160,10 @@ def format_safe_diagnostics(summary: dict[str, int | str | bool]) -> str:
             "Предупреждений: "
             f"{number('warnings_count')}; проблем: {number('issues_count')}."
         ),
-        f"retailAmountSum: не проверяется автоматически ({number('retail_amount_sum_not_checked')} отч.).",
+        (
+            "retailAmountSum: не проверяется автоматически "
+            f"({number('retail_amount_sum_not_checked')} отч.)."
+        ),
         "",
         "Вывод не содержит суммы, валюты, даты, идентификаторы и строки операций.",
         (
