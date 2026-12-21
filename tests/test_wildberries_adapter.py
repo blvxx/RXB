@@ -285,7 +285,6 @@ def test_reconciliation_marks_quantity_two_count_unchecked_if_any_quantity_is_mi
     assert report["quantity_two_rows_count"] is None
 
 
-
 def test_candidate_totals_are_not_combined_across_currencies() -> None:
     result = analyze_wildberries_payload(
         [
