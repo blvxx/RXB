@@ -67,6 +67,7 @@ async function requestReport(url, options = {}) {
 
 
 const reconciliationLabels = {
+  retailAmountSum: "Розничная сумма (контрольное значение)",
   forPaySum: "К перечислению за товар (продажи − возвраты)",
   deliveryServiceSum: "Логистика",
   paidStorageSum: "Хранение",
