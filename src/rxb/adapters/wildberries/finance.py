@@ -476,14 +476,12 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
             conflicting_duplicates.add(key)
 
     detail_groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
-    detail_report_ids: set[str] = set()
     currency_mismatches: set[tuple[str, str]] = set()
     for row in unique_details:
         report_id = _identifier(row.get("reportId"))
         currency = _text(row.get("currency"))
         key = (report_id, currency)
         detail_groups.setdefault(key, []).append(row)
-        detail_report_ids.add(report_id)
         if key not in summary_by_key and any(k[0] == report_id for k in summary_by_key):
             currency_mismatches.add(key)
 
@@ -558,7 +556,9 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
         key = (report_id, currency)
         rows = detail_groups.get(key, [])
         row_conflict = any(conflict[0] == report_id for conflict in conflicting_duplicates)
-        quantity_is_complete = bool(rows) and all("quantity" in row for row in rows)
+        quantity_is_complete = bool(rows) and all(
+            _decimal(row.get("quantity")) is not None for row in rows
+        )
         quantity_two_rows_count = (
             sum(1 for row in rows if _decimal(row.get("quantity")) == Decimal("2"))
             if quantity_is_complete
