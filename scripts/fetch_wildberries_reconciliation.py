@@ -12,9 +12,6 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT_ROOT / "src"))
-
 from rxb.adapters.wildberries.client import WildberriesAPIError, WildberriesFinanceClient
 from rxb.adapters.wildberries.package import (
     WildberriesPackageError,
