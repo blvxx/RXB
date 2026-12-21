@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from rxb.adapters.wildberries.client import WildberriesAPIError, WildberriesFinanceClient
+from rxb.config import MAX_UPLOAD_BYTES, MAX_UPLOAD_MB
 from rxb.adapters.wildberries.package import (
     WildberriesPackageError,
     build_reconciliation_package,
@@ -112,6 +113,11 @@ def main() -> int:
         output_path.parent.mkdir(parents=True, exist_ok=True)
         temporary_path = output_path.with_name(output_path.name + ".tmp")
         serialized = json.dumps(package, ensure_ascii=False, indent=2) + "\n"
+        if len(serialized.encode("utf-8")) > MAX_UPLOAD_BYTES:
+            raise WildberriesPackageError(
+                f"Пакет больше лимита RXB {MAX_UPLOAD_MB} МБ. "
+                "Разделите диапазон на меньшие интервалы."
+            )
         temporary_path.write_text(serialized, encoding="utf-8")
         temporary_path.replace(output_path)
 
