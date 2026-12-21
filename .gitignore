@@ -25,6 +25,7 @@ venv/
 Thumbs.db
 
 # Local test/export artifacts
+/data/
 *.xlsx
 *.xls
 *.csv
