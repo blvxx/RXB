@@ -72,6 +72,7 @@ pip-audit --skip-editable
 Подготовка и проведение пилота: [docs/PILOT_OPERATIONS.md](docs/PILOT_OPERATIONS.md).  
 Сценарий интервью и проверка спроса: [docs/SELLER_INTERVIEW_GUIDE.md](docs/SELLER_INTERVIEW_GUIDE.md).  
 Материалы первого контакта с продавцами: [docs/SELLER_OUTREACH_KIT.md](docs/SELLER_OUTREACH_KIT.md).  
+Конкурентный обзор и позиционирование: [docs/COMPETITIVE_LANDSCAPE.md](docs/COMPETITIVE_LANDSCAPE.md).  
 Шаблоны клиентского отчёта и учёта пилотов: [templates/](templates/README.md).
 
 ### Получить реальную выгрузку WB (Windows)
