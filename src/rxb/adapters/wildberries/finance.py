@@ -586,6 +586,21 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
                     }
                 )
 
+        checks.append(
+            {
+                "field": "retailAmountSum",
+                "detail_field": "retailAmount",
+                "status": "not_checked",
+                "expected": _number(_decimal(report["summary"].get("retailAmountSum"))),
+                "actual": None,
+                "difference": None,
+                "message": (
+                    "Показатель выводится для ориентира; автоматическая формула сверки "
+                    "пока не реализована."
+                ),
+            }
+        )
+
         if row_conflict or not rows:
             bank_check = {
                 "field": "bankPaymentSum",
@@ -602,11 +617,14 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
         else:
             bank_check = _check_bank_payment(report["summary"])
         checks.append(bank_check)
-        all_check_statuses.extend(check["status"] for check in checks)
+        checked_statuses = [
+            check["status"] for check in checks if check["field"] != "retailAmountSum"
+        ]
+        all_check_statuses.extend(checked_statuses)
 
-        if any(check["status"] == "mismatch" for check in checks):
+        if "mismatch" in checked_statuses:
             report_status = "mismatch"
-        elif checks and all(check["status"] == "match" for check in checks):
+        elif checked_statuses and all(status == "match" for status in checked_statuses):
             report_status = "matched"
         else:
             report_status = "partial"
