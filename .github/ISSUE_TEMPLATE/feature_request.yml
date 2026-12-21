@@ -1,0 +1,24 @@
+name: Предложить улучшение
+description: Предложить новую возможность или адаптер формата отчёта
+title: "[FEATURE] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какая проблема решается?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Предлагаемое решение
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Подтверждение и примеры
+      description: Для форматов отчётов используйте только разрешённые обезличенные образцы или описание заголовков.
+    validations:
+      required: false

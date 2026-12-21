@@ -1,0 +1,34 @@
+name: Сообщить об ошибке
+description: Сообщить о воспроизводимой проблеме RXB
+title: "[BUG] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Что произошло?
+      description: Не прикладывайте реальные отчёты, персональные данные или токены.
+      placeholder: Ожидал ..., получил ...
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Шаги воспроизведения
+      placeholder: 1. ... 2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Окружение
+      placeholder: ОС, версия Python, способ запуска
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Синтетический пример
+      description: Вставьте минимальный пример с вымышленными значениями и заголовками.
+    validations:
+      required: false
