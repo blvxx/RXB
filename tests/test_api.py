@@ -35,7 +35,9 @@ def test_upload_csv_returns_candidates() -> None:
 
     response = client.post(
         "/api/analyze",
-        files={"file": ("sample.csv", content, "text/csv")},
+        params={"filename": "sample.csv"},
+        content=content,
+        headers={"content-type": "text/csv"},
     )
 
     assert response.status_code == 200
@@ -56,11 +58,11 @@ def test_upload_xlsx_returns_candidates() -> None:
 
     response = client.post(
         "/api/analyze",
-        files={
-            "file": (
-                "sample.xlsx",
-                buffer.getvalue(),
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        params={"filename": "sample.xlsx"},
+        content=buffer.getvalue(),
+        headers={
+            "content-type": (
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             )
         },
     )
@@ -72,7 +74,8 @@ def test_upload_xlsx_returns_candidates() -> None:
 def test_upload_rejects_xls() -> None:
     response = client.post(
         "/api/analyze",
-        files={"file": ("old.xls", b"not an excel file", "application/octet-stream")},
+        params={"filename": "old.xls"},
+        content=b"not an excel file",
     )
 
     assert response.status_code == 415
@@ -83,7 +86,31 @@ def test_upload_reports_missing_amount_column() -> None:
 
     response = client.post(
         "/api/analyze",
-        files={"file": ("bad.csv", content, "text/csv")},
+        params={"filename": "bad.csv"},
+        content=content,
     )
 
     assert response.status_code == 422
+
+
+def test_upload_rejects_oversized_body(monkeypatch) -> None:
+    monkeypatch.setattr("rxb.main.MAX_UPLOAD_BYTES", 10)
+    response = client.post(
+        "/api/analyze",
+        params={"filename": "large.csv"},
+        content=b"12345678901",
+    )
+
+    assert response.status_code == 413
+
+
+def test_upload_sanitizes_path_from_filename() -> None:
+    content = "Описание;Сумма\nШтраф;-10\n".encode()
+    response = client.post(
+        "/api/analyze",
+        params={"filename": r"C:\private\sample.csv"},
+        content=content,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["source"]["filename"] == "sample.csv"

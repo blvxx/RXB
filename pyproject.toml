@@ -11,7 +11,6 @@ requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.168,<1",
   "uvicorn[standard]>=0.34,<1",
-  "python-multipart>=0.0.20,<1",
   "openpyxl>=3.1.5,<4",
   "defusedxml>=0.7.1,<1",
 ]

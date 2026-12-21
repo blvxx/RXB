@@ -11,5 +11,5 @@ fi
 .venv/bin/python -m ruff check src tests
 .venv/bin/python -m ruff format --check src tests
 .venv/bin/python -m pytest
-.venv/bin/python -m pip_audit
+.venv/bin/pip-audit
 echo "Все локальные проверки пройдены."

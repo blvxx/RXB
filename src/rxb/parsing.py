@@ -1,4 +1,4 @@
-"""Чтение CSV и XLSX без сохранения исходного файла на диск."""
+"""Чтение CSV и XLSX в память без сохранения пользовательских файлов."""
 
 from __future__ import annotations
 
@@ -13,6 +13,11 @@ from xml.etree.ElementTree import ParseError
 from defusedxml.common import DefusedXmlException
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
+
+MAX_REPORT_ROWS = 100_000
+MAX_REPORT_COLUMNS = 200
+MAX_XLSX_ENTRIES = 5_000
+MAX_XLSX_UNCOMPRESSED_BYTES = 100 * 1024 * 1024
 
 
 class ReportInputError(ValueError):
@@ -47,31 +52,62 @@ def _parse_csv(content: bytes) -> ParsedReport:
     sample = text[:8192]
     try:
         dialect = csv.Sniffer().sniff(sample, delimiters=";,\t|")
-        source_rows = list(csv.reader(io.StringIO(text), dialect=dialect))
+        reader = csv.reader(io.StringIO(text), dialect=dialect)
     except csv.Error:
         delimiter = ";" if sample.count(";") > sample.count(",") else ","
-        source_rows = list(csv.reader(io.StringIO(text), delimiter=delimiter))
+        reader = csv.reader(io.StringIO(text), delimiter=delimiter)
 
-    header_position = next(
-        (index for index, row in enumerate(source_rows) if not _is_empty_row(row)),
-        None,
-    )
-    if header_position is None:
-        raise ReportInputError("CSV-файл пустой или не содержит строки заголовков.")
-
-    headers = tuple(source_rows[header_position])
+    headers: tuple[Any, ...] | None = None
     rows: list[tuple[Any, ...]] = []
     row_numbers: list[int] = []
-    for index, row in enumerate(source_rows[header_position + 1 :], start=header_position + 2):
+
+    for line_number, row in enumerate(reader, start=1):
+        if headers is None:
+            if _is_empty_row(row):
+                continue
+            if len(row) > MAX_REPORT_COLUMNS:
+                raise ReportInputError(
+                    f"В файле слишком много колонок. Лимит: {MAX_REPORT_COLUMNS}."
+                )
+            headers = tuple(row)
+            continue
         if _is_empty_row(row):
             continue
+        if len(rows) >= MAX_REPORT_ROWS:
+            raise ReportInputError(f"В файле больше {MAX_REPORT_ROWS} строк данных.")
+        if len(row) > MAX_REPORT_COLUMNS:
+            raise ReportInputError(
+                f"В строке {line_number} слишком много колонок. "
+                f"Лимит: {MAX_REPORT_COLUMNS}."
+            )
         rows.append(tuple(row))
-        row_numbers.append(index)
+        row_numbers.append(line_number)
+
+    if headers is None:
+        raise ReportInputError("CSV-файл пустой или не содержит строки заголовков.")
 
     return ParsedReport(headers=headers, rows=rows, row_numbers=row_numbers)
 
 
+def _validate_xlsx_container(content: bytes) -> None:
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            entries = archive.infolist()
+            if len(entries) > MAX_XLSX_ENTRIES:
+                raise ReportInputError("В XLSX слишком много внутренних элементов.")
+            uncompressed_size = sum(entry.file_size for entry in entries)
+            if uncompressed_size > MAX_XLSX_UNCOMPRESSED_BYTES:
+                raise ReportInputError(
+                    "Распакованный размер XLSX превышает безопасный лимит 100 МБ."
+                )
+    except zipfile.BadZipFile as exc:
+        raise ReportInputError(
+            "Не удалось прочитать XLSX. Проверьте, что это корректная книга Excel."
+        ) from exc
+
+
 def _parse_xlsx(content: bytes) -> ParsedReport:
+    _validate_xlsx_container(content)
     try:
         workbook = load_workbook(
             io.BytesIO(content),
@@ -96,27 +132,34 @@ def _parse_xlsx(content: bytes) -> ParsedReport:
         if worksheet is None:
             raise ReportInputError("В Excel-файле нет доступного листа.")
 
-        header: tuple[Any, ...] | None = None
+        headers: tuple[Any, ...] | None = None
         rows: list[tuple[Any, ...]] = []
         row_numbers: list[int] = []
 
         for row_number, raw_row in enumerate(worksheet.iter_rows(values_only=True), start=1):
             values = tuple(raw_row)
-            if header is None:
+            if row_number > MAX_REPORT_ROWS + 1:
+                raise ReportInputError(f"В файле больше {MAX_REPORT_ROWS} строк данных.")
+            if len(values) > MAX_REPORT_COLUMNS:
+                raise ReportInputError(
+                    f"В строке {row_number} слишком много колонок. "
+                    f"Лимит: {MAX_REPORT_COLUMNS}."
+                )
+            if headers is None:
                 if _is_empty_row(values):
                     continue
-                header = values
+                headers = values
                 continue
             if _is_empty_row(values):
                 continue
             rows.append(values)
             row_numbers.append(row_number)
 
-        if header is None:
+        if headers is None:
             raise ReportInputError("В Excel-файле нет строки заголовков.")
 
         return ParsedReport(
-            headers=header,
+            headers=headers,
             rows=rows,
             row_numbers=row_numbers,
             sheet_name=worksheet.title,

@@ -127,11 +127,11 @@ async function analyzeFile(file) {
 
   setBusy(true, "Проверяем файл «" + file.name + "»…");
   try {
-    const formData = new FormData();
-    formData.append("file", file);
-    const report = await requestReport("/api/analyze", {
+    const filename = encodeURIComponent(file.name);
+    const report = await requestReport("/api/analyze?filename=" + filename, {
       method: "POST",
-      body: formData,
+      headers: { "Content-Type": file.type || "application/octet-stream" },
+      body: file,
     });
     renderReport(report);
     setBusy(false, "Проверка завершена. Все отмеченные строки нужно сверить вручную.");

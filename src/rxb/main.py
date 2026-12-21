@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -61,29 +61,40 @@ async def demo() -> dict:
 
 
 @app.post("/api/analyze")
-async def analyze(file: UploadFile = File(...)) -> dict:
-    original_name = file.filename or "report"
+async def analyze(
+    request: Request,
+    filename: str = Query(min_length=1, max_length=255),
+) -> dict:
     safe_name = re.sub(
         r"[\x00-\x1f]",
         "",
-        original_name.replace("\\", "/").rsplit("/", maxsplit=1)[-1],
+        filename.replace("\\", "/").rsplit("/", maxsplit=1)[-1],
     )
     extension = Path(safe_name).suffix.lower()
     if extension not in ALLOWED_EXTENSIONS:
-        await file.close()
         raise HTTPException(
             status_code=415,
             detail="Поддерживаются только файлы CSV и XLSX.",
         )
 
-    try:
-        content = await file.read(MAX_UPLOAD_BYTES + 1)
+    content = bytearray()
+    content_length = request.headers.get("content-length")
+    if content_length and content_length.isdigit() and int(content_length) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Файл превышает лимит {MAX_UPLOAD_MB} МБ.",
+        )
+
+    async for chunk in request.stream():
+        content.extend(chunk)
         if len(content) > MAX_UPLOAD_BYTES:
             raise HTTPException(
                 status_code=413,
                 detail=f"Файл превышает лимит {MAX_UPLOAD_MB} МБ.",
             )
-        parsed = parse_report(content, safe_name)
+
+    try:
+        parsed = parse_report(bytes(content), safe_name)
         result = analyze_report(parsed, threshold=REVIEW_THRESHOLD)
         result["source"] = {
             "filename": safe_name,
@@ -95,5 +106,3 @@ async def analyze(file: UploadFile = File(...)) -> dict:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except ReportSchemaError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    finally:
-        await file.close()
