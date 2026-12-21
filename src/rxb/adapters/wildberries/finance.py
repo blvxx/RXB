@@ -528,8 +528,7 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
 
     def _group_sample(groups: list[tuple[str, str]], limit: int = 5) -> str:
         sample = [
-            f"reportId={report_id}, валюта={currency}"
-            for report_id, currency in groups[:limit]
+            f"reportId={report_id}, валюта={currency}" for report_id, currency in groups[:limit]
         ]
         suffix = f"; ещё групп: {len(groups) - limit}" if len(groups) > limit else ""
         return "; ".join(sample) + suffix
@@ -537,8 +536,7 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
     def _duplicate_sample(keys: set[tuple[str, str]], limit: int = 5) -> str:
         ordered = sorted(keys)
         sample = [
-            f"reportId={report_id}, rrdId={rrd_id}"
-            for report_id, rrd_id in ordered[:limit]
+            f"reportId={report_id}, rrdId={rrd_id}" for report_id, rrd_id in ordered[:limit]
         ]
         suffix = f"; ещё пар: {len(ordered) - limit}" if len(ordered) > limit else ""
         return "; ".join(sample) + suffix
