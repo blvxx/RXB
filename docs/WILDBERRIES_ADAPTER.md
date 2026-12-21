@@ -81,10 +81,10 @@ POST https://finance-api.wildberries.ru/api/finance/v1/sales-reports/detailed
 
 Рекомендуемый способ — локальный скрипт. Он сам запрашивает список отчётов и все страницы детализации, поэтому вручную копировать JSON и подставлять статусы HTTP не нужно.
 
-Из корневой папки RXB запустите PowerShell:
+Сначала один раз установите проект командой `.\scripts\setup.ps1`, затем из корневой папки RXB запустите PowerShell:
 
 ~~~powershell
-python scripts/fetch_wildberries_reconciliation.py --date-from 2026-03-16 --date-to 2026-03-22 --period weekly
+.\scripts\fetch_wildberries_reconciliation.ps1 -DateFrom 2026-03-16 -DateTo 2026-03-22 -Period weekly
 ~~~
 
 Поменяйте даты на нужный период. Для ежедневных отчётов используйте `--period daily`.
