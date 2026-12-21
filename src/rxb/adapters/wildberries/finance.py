@@ -541,8 +541,12 @@ def analyze_wildberries_package(payload: Any) -> dict[str, Any]:
         "issues": issues,
         "warnings": warnings,
         "metadata_note": (
-            "HTTP-статусы и параметры диапазона переданы в локальном пакете пользователем; "
-            "RXB не выполняет запросы к WB и не проверяет эти статусы напрямую."
+            "HTTP-статусы получены локальным скриптом RXB из ответов WB API."
+            if export.get("source") == "local_api_client"
+            else (
+                "HTTP-статусы и параметры диапазона переданы в пакете пользователем; "
+                "RXB не проверяет их напрямую."
+            )
         ),
     }
 
