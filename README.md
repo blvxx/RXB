@@ -78,7 +78,7 @@ pip-audit --skip-editable
 Скрипт скрыто запросит Finance-токен, скачает список и детализацию до HTTP 204 и создаст `data/wildberries/rxb-package.json`. Токен не записывается. Затем выполните безопасную диагностику и загрузите JSON в локальный RXB:
 
 ~~~powershell
-.\\scripts\\diagnose_wildberries_package.ps1
+.\scripts\diagnose_wildberries_package.ps1
 ~~~
 
 Диагностика выводит только агрегированные статусы и счётчики. Для другого файла укажите `-InputFile`.
