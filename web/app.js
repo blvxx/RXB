@@ -194,11 +194,24 @@ function renderReconciliation(integrity, reconciliation) {
   document.querySelector("#reconciliation-table-wrap").classList.toggle("hidden", rows.length === 0);
 }
 
+function formatCandidateTotal(report) {
+  const totals = Object.entries(report.candidate_amount_totals_by_currency || {});
+  if (totals.length > 1) {
+    return totals
+      .map(([currency, amount]) => formatNumber(amount) + " " + currency)
+      .join(" · ");
+  }
+  if (totals.length === 1) {
+    return formatNumber(totals[0][1]) + " " + totals[0][0];
+  }
+  return formatNumber(report.candidate_amount_total);
+}
+
 function renderReport(report) {
   const items = Array.isArray(report.items) ? report.items : [];
   document.querySelector("#rows-total").textContent = formatNumber(report.rows_total);
   document.querySelector("#candidate-rows").textContent = formatNumber(report.candidate_rows);
-  document.querySelector("#candidate-total").textContent = formatNumber(report.candidate_amount_total);
+  document.querySelector("#candidate-total").textContent = formatCandidateTotal(report);
 
   const platformLabel = report.platform === "wildberries" ? "Wildberries · " : "";
   document.querySelector("#source-name").textContent =
